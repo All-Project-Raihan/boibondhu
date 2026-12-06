@@ -433,10 +433,11 @@ def save_image(file):
     bucket = os.getenv("SUPABASE_STORAGE_BUCKET", "book-images")
     if base and key:
         try:
+            hdr = {"apikey":key, "Content-Type":f"image/{'jpeg' if ext in {'jpg','jpeg'} else ext}"}
+            if not key.startswith("sb_secret_"):   # পুরনো JWT service_role কী-তে Bearer লাগে; নতুন sb_secret_ কী-তে নয়
+                hdr["Authorization"] = f"Bearer {key}"
             r = requests.post(f"{base}/storage/v1/object/{bucket}/{name}", data=clean,
-                headers={"Authorization":f"Bearer {key}", "apikey":key,
-                         "Content-Type":f"image/{'jpeg' if ext in {'jpg','jpeg'} else ext}"},
-                timeout=25)
+                headers=hdr, timeout=25)
         except requests.RequestException:
             raise ValueError("ছবি আপলোড সার্ভারে পৌঁছানো যায়নি; কিছুক্ষণ পরে আবার চেষ্টা করুন।")
         if r.status_code not in (200,201):
