@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}প্রোফাইল সম্পাদনা{% endblock %}
+{% block content %}
+<div class="narrow stack-lg" style="max-width:640px">
+<form class="card" method="post">
+  <h1>আমার প্রোফাইল</h1><p class="muted">ইমেইল লগইনের জন্য ব্যবহৃত হয়, তাই এখানে বদলানো যায় না।</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="full_name">পূর্ণ নাম</label><input id="full_name" name="full_name" maxlength="120" required value="{{ user.full_name }}"></div>
+  <div class="field"><label for="email">ইমেইল {% if email_verified %}<span class="badge badge-green">{{ icon('check') }}যাচাইকৃত</span>{% else %}<span class="badge badge-amber">যাচাই বাকি</span>{% endif %}</label><input id="email" value="{{ user.email }}" disabled>{% if not email_verified %}<span class="hint"><a href="{{ url_for('verify_notice') }}">ইমেইল যাচাই করুন</a></span>{% endif %}</div>
+  <div class="field"><label for="phone">ফোন নম্বর <span class="muted">(ঐচ্ছিক)</span></label><input id="phone" name="phone" type="tel" maxlength="30" value="{{ user.phone or '' }}"><span class="hint">পাবলিক প্রোফাইলে দেখানো হয় না।</span></div>
+  <button class="btn btn-primary" type="submit">{{ icon('check') }}সংরক্ষণ</button> <a class="btn btn-ghost" href="{{ url_for('member_profile', user_id=user.id) }}">প্রোফাইল দেখুন</a>
+</form>
+
+<form class="card" method="post" action="{{ url_for('save_prefs') }}">
+  <h2 class="h3">{{ icon('bell') }}নোটিফিকেশন সেটিংস</h2>
+  <p class="muted small">নতুন অনুরোধ, বার্তা, ফেরতের তারিখ, প্রিয় বই ও খুঁজছি-তালিকার বই যুক্ত হলে জানানো হয়। বেলের নোটিফিকেশন সবসময় চালু থাকে।</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="check"><input type="checkbox" name="notify_email" {{ 'checked' if (not prefs) or prefs.notify_email }}> <span>ইমেইলে নোটিফিকেশন পান</span></label>
+  <label class="check"><input type="checkbox" name="notify_sms" {{ 'checked' if prefs and prefs.notify_sms }} {{ 'disabled' if not user.phone }}> <span>SMS-এ গুরুত্বপূর্ণ নোটিফিকেশন পান <span class="muted small">{% if not user.phone %}(আগে ফোন নম্বর দিন){% endif %}</span></span></label>
+  <button class="btn btn-outline mt-2" type="submit">{{ icon('check') }}সংরক্ষণ</button>
+</form>
+
+<form class="card" method="post" action="{{ url_for('change_password') }}">
+  <h2 class="h3">{{ icon('lock') }}পাসওয়ার্ড বদলান</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="op">বর্তমান পাসওয়ার্ড</label><input id="op" type="password" name="old_password" autocomplete="current-password" required></div>
+  <div class="field"><label for="np">নতুন পাসওয়ার্ড <span class="muted">(কমপক্ষে {{ MIN_PASSWORD|bn }} অক্ষর)</span></label><input id="np" type="password" name="password" minlength="{{ MIN_PASSWORD }}" autocomplete="new-password" required></div>
+  <div class="field"><label for="np2">নতুন পাসওয়ার্ড আবার লিখুন</label><input id="np2" type="password" name="password2" minlength="{{ MIN_PASSWORD }}" autocomplete="new-password" required></div>
+  <button class="btn btn-outline" type="submit">{{ icon('check') }}পাসওয়ার্ড বদলান</button>
+</form>
+</div>
+{% endblock %}

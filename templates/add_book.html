@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}বই যুক্ত করুন{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('dashboard') }}">ড্যাশবোর্ড</a> {{ icon('arrow-right') }} <span>নতুন বই</span></div>
+<div class="page-head"><h1>নতুন বই যুক্ত করুন</h1><p>বইয়ের তথ্য দিন — কয়েক মিনিটেই এটি কমিউনিটির সবার কাছে পৌঁছে যাবে।</p></div>
+{% if not communities %}
+<div class="empty"><div class="em">🏘️</div><h3>আগে একটি কমিউনিটিতে যোগ দিন</h3><p>বই যুক্ত করতে সংশ্লিষ্ট কমিউনিটির সদস্য হতে হয়।</p><a class="btn btn-primary" href="{{ url_for('communities') }}">কমিউনিটি দেখুন</a></div>
+{% else %}
+<div class="grid add-layout">
+  <form class="card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_book_form.html" %}
+    <div class="row gap-2 wrap-row mt-2"><button class="btn btn-primary btn-lg" type="submit">{{ icon('check') }}বই যুক্ত করুন</button><a class="btn btn-ghost" href="{{ url_for('dashboard') }}">বাতিল</a></div>
+  </form>
+  <aside class="stack">
+    <div class="card tight"><div class="card-title">{{ icon('file') }}অনেক বই আছে?</div><p class="small muted">Excel টেমপ্লেট ভরে একবারে ৫০০টি পর্যন্ত বই যুক্ত করুন।</p><a class="btn btn-outline btn-sm btn-block" href="{{ url_for('bulk_book_upload') }}">Excel আপলোড</a></div>
+    <div class="card tight"><div class="card-title">{{ icon('info') }}কয়েকটি পরামর্শ</div><ul class="small muted" style="margin:0;padding-left:18px"><li>নাম ও লেখক ঠিকঠাক লিখলে খোঁজার সময় সহজে মিলবে।</li><li>বইয়ের সত্যিকারের অবস্থা বলুন — সবার ভরসা বাড়বে।</li><li>একই কমিউনিটিতে একই নাম ও লেখকের বই দুইবার যুক্ত করা যায় না।</li></ul></div>
+  </aside>
+</div>
+{% endif %}
+{% endblock %}

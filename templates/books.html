@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, book_card, empty with context %}
+{% block title %}বই খুঁজুন{% endblock %}
+{% set base = dict(q=q or None, kind=kind or None, community_id=selected, category=category or None, language=language or None, condition=condition or None, sort=(sort if sort != 'newest' else None)) %}
+{% set active_n = [kind, selected, category, language, condition]|select|list|length %}
+{% block content %}
+<div class="page-head"><h1>বই খুঁজুন</h1><p>সব সক্রিয় কমিউনিটির বই থেকে আপনার পছন্দেরটি খুঁজে নিন।</p></div>
+
+<form class="filters" method="get" action="{{ url_for('books') }}" role="search">
+  <div class="top-row">
+    <div class="input-icon">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="বই, লেখক বা প্রকাশকের নাম" aria-label="বই, লেখক বা প্রকাশক"></div>
+    <button class="btn btn-primary" type="submit">খুঁজুন</button>
+  </div>
+  <details data-open-if-active="{{ 1 if active_n else 0 }}">
+    <summary>{{ icon('sliders') }}আরও ফিল্টার{% if active_n %} <span class="badge badge-green">{{ active_n|bn }}টি চালু</span>{% endif %}</summary>
+    <div class="filter-grid">
+      <div><label for="f-kind">ধরন</label><select id="f-kind" name="kind"><option value="">সব ধরন</option>{% for k,v in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if kind==k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label for="f-comm">কমিউনিটি</label><select id="f-comm" name="community_id"><option value="">সব কমিউনিটি</option>{% for c in communities %}<option value="{{ c.id }}" {{ 'selected' if selected==c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div><label for="f-cat">ক্যাটাগরি</label><select id="f-cat" name="category"><option value="">সব ক্যাটাগরি</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if category==c }}>{{ c }}</option>{% endfor %}</select></div>
+      <div><label for="f-lang">ভাষা</label><select id="f-lang" name="language"><option value="">সব ভাষা</option>{% for l in languages %}<option value="{{ l }}" {{ 'selected' if language==l }}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-cond">বইয়ের অবস্থা</label><select id="f-cond" name="condition"><option value="">সব অবস্থা</option>{% for k,v in CONDITIONS.items() %}<option value="{{ k }}" {{ 'selected' if condition==k }}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row between wrap-row mt-3">
+      <div class="row gap-2"><label for="f-sort" class="small muted">সাজান:</label><select id="f-sort" name="sort" style="width:auto"><option value="newest" {{ 'selected' if sort=='newest' }}>নতুন আগে</option><option value="title" {{ 'selected' if sort=='title' }}>নাম অনুযায়ী</option><option value="price" {{ 'selected' if sort=='price' }}>কম দাম আগে</option></select></div>
+      <div class="row gap-2"><a class="btn btn-ghost btn-sm" href="{{ url_for('books') }}">ফিল্টার মুছুন</a><button class="btn btn-outline btn-sm" type="submit">প্রয়োগ করুন</button></div>
+    </div>
+  </details>
+</form>
+
+<div class="chips mb-3" aria-label="ধরন অনুযায়ী দ্রুত ফিল্টার">
+  <a class="chip {{ 'active' if not kind }}" href="{{ url_for('books', **dict(base, kind=None)) }}">সব</a>
+  {% for k,v in KINDS.items() %}<a class="chip {{ 'active' if kind==k }}" href="{{ url_for('books', **dict(base, kind=k)) }}">{{ icon({'borrow':'repeat','swap':'swap','sell':'tag','giveaway':'gift'}[k]) }}{{ v }}</a>{% endfor %}
+</div>
+
+{% if q or category or language or condition or selected %}
+<div class="active-filters">
+  <span class="small muted">চালু ফিল্টার:</span>
+  {% if q %}<a class="chip active" href="{{ url_for('books', **dict(base, q=None)) }}">“{{ q }}” {{ icon('x') }}</a>{% endif %}
+  {% if category %}<a class="chip active" href="{{ url_for('books', **dict(base, category=None)) }}">{{ category }} {{ icon('x') }}</a>{% endif %}
+  {% if language %}<a class="chip active" href="{{ url_for('books', **dict(base, language=None)) }}">{{ language }} {{ icon('x') }}</a>{% endif %}
+  {% if condition %}<a class="chip active" href="{{ url_for('books', **dict(base, condition=None)) }}">{{ CONDITIONS[condition] }} {{ icon('x') }}</a>{% endif %}
+  {% if selected %}<a class="chip active" href="{{ url_for('books', **dict(base, community_id=None)) }}">{% for c in communities if c.id==selected %}{{ c.name }}{% endfor %} {{ icon('x') }}</a>{% endif %}
+</div>
+{% endif %}
+
+<div class="result-bar"><span>মোট <b>{{ pagination.total|bn }}</b>টি বই পাওয়া গেছে</span>{% if pagination.pages > 1 %}<span>পৃষ্ঠা {{ pagination.page|bn }} / {{ pagination.pages|bn }}</span>{% endif %}</div>
+
+{% if books %}
+<div class="grid books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+{% else %}
+{% call empty('🔎','কোনো বই পাওয়া যায়নি','ফিল্টার কমিয়ে বা অন্য শব্দে খুঁজে দেখুন। না পেলে “খুঁজছি” পাতায় আপনার চাওয়া বইটি জানিয়ে রাখতে পারেন।') %}
+  <div class="row gap-2" style="justify-content:center"><a class="btn btn-outline" href="{{ url_for('books') }}">সব বই দেখুন</a><a class="btn btn-primary" href="{{ url_for('wishlist_new') if current_user else url_for('wishlist') }}">{{ icon('bookmark') }}বইটি খুঁজছি জানান</a></div>
+{% endcall %}
+{% endif %}
+
+{% if pagination.pages > 1 %}
+<nav class="pager" aria-label="বইয়ের পৃষ্ঠা">
+  {% if pagination.has_prev %}<a class="btn btn-outline btn-sm" href="{{ url_for('books', page=pagination.prev_num, **base) }}">{{ icon('arrow-left') }}আগের</a>{% endif %}
+  {% for p in pagination.iter_pages(left_edge=1, left_current=1, right_current=2, right_edge=1) %}
+    {% if p %}<a class="btn btn-sm {{ 'btn-primary' if p==pagination.page else 'btn-ghost' }}" href="{{ url_for('books', page=p, **base) }}" {% if p==pagination.page %}aria-current="page"{% endif %}>{{ p|bn }}</a>{% else %}<span class="muted">…</span>{% endif %}
+  {% endfor %}
+  {% if pagination.has_next %}<a class="btn btn-outline btn-sm" href="{{ url_for('books', page=pagination.next_num, **base) }}">পরের{{ icon('arrow-right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

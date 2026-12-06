@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, book_card, comm_card, avatar, empty with context %}
+{% block full_title %}বইবন্ধু — কমিউনিটিতে বই ধার, বিনিময়, বিক্রি ও উপহার{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-grid">
+    <div>
+      <span class="eyebrow">{{ icon('heart') }} কমিউনিটিভিত্তিক বই-নেটওয়ার্ক</span>
+      <h1>একজনের বই,<br><em>সবার জ্ঞান।</em></h1>
+      <p class="lead">নিজের কমিউনিটিতে বই ভাগাভাগি করুন, অন্য কমিউনিটির বই খুঁজুন — ধার নিন, বিনিময় করুন, কিনুন অথবা উপহার পান।</p>
+      <form class="hero-search" action="{{ url_for('books') }}" method="get" role="search">
+        <label class="sr-only" for="hq">বই, লেখক বা প্রকাশক</label>
+        <input id="hq" type="search" name="q" placeholder="বইয়ের নাম বা লেখক লিখুন… যেমন: হুমায়ূন আহমেদ" autocomplete="off">
+        <button class="btn btn-accent" type="submit">{{ icon('search') }}খুঁজুন</button>
+      </form>
+      <div class="mt-3"><a class="btn btn-glass" href="{{ url_for('books_list') }}">{{ icon('file') }}সকল বইয়ের তালিকা</a></div>
+      <div class="hero-links"><span>জনপ্রিয়:</span>{% for name,cnt in categories[:4] %}<a href="{{ url_for('books', category=name) }}">{{ name }}</a>{% endfor %}</div>
+    </div>
+    <div class="hero-art-wrap">
+      <svg class="hero-art" viewBox="0 0 420 330" role="img" aria-label="তাকে সাজানো বই">
+        <circle cx="318" cy="72" r="46" fill="#ffd58a" opacity=".92"/><circle cx="318" cy="72" r="64" fill="none" stroke="#ffd58a" stroke-opacity=".3" stroke-width="2"/>
+        <rect x="24" y="262" width="372" height="16" rx="8" fill="#082f24"/><rect x="24" y="272" width="372" height="8" rx="4" fill="#06241c"/>
+        <rect x="46" y="128" width="36" height="134" rx="5" fill="#e8a33a"/><rect x="46" y="148" width="36" height="8" fill="#fff" opacity=".55"/><rect x="46" y="236" width="36" height="5" fill="#fff" opacity=".4"/>
+        <rect x="86" y="104" width="42" height="158" rx="5" fill="#fff"/><rect x="86" y="126" width="42" height="6" fill="#0f5d46"/><rect x="86" y="138" width="42" height="3" fill="#0f5d46" opacity=".5"/><circle cx="107" cy="196" r="9" fill="none" stroke="#0f5d46" stroke-width="3"/>
+        <rect x="132" y="152" width="32" height="110" rx="5" fill="#c4553b"/><rect x="132" y="170" width="32" height="5" fill="#fff" opacity=".5"/>
+        <rect x="168" y="120" width="38" height="142" rx="5" fill="#2c6aa8"/><rect x="168" y="140" width="38" height="8" fill="#fff" opacity=".45"/><rect x="168" y="232" width="38" height="5" fill="#fff" opacity=".35"/>
+        <g transform="rotate(13 232 262)"><rect x="212" y="136" width="36" height="126" rx="5" fill="#8fd1b1"/><rect x="212" y="158" width="36" height="6" fill="#0f5d46" opacity=".6"/></g>
+        <rect x="270" y="236" width="112" height="26" rx="5" fill="#fff"/><rect x="270" y="244" width="112" height="3" fill="#0f5d46" opacity=".4"/>
+        <rect x="278" y="210" width="96" height="26" rx="5" fill="#e8a33a"/><rect x="278" y="218" width="96" height="3" fill="#fff" opacity=".6"/>
+        <rect x="266" y="184" width="104" height="26" rx="5" fill="#6446b0"/><rect x="266" y="192" width="104" height="3" fill="#fff" opacity=".5"/>
+        <path d="M322 184c-6-22 0-40 16-54 4 22-2 42-16 54z" fill="#7bc6a2"/><path d="M322 184c6-18 20-28 34-30-2 16-14 28-34 30z" fill="#5db28b"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<div class="stats-strip">
+  {% for label,value in [('কমিউনিটি',stats[0]),('নিবন্ধিত সদস্য',stats[1]),('বই এখন পাওয়া যাচ্ছে',stats[2])] %}
+  <div><div class="stat-num">{{ value|bn }}</div><div class="stat-label">{{ label }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="section-head"><div><h2>কীভাবে কাজ করে?</h2><p>তিনটি সহজ ধাপে বইয়ের জগতে যুক্ত হোন।</p></div></div>
+<div class="steps-3">
+  <div class="step-card"><div class="step-ic">{{ icon('users') }}</div><h3>কমিউনিটিতে যোগ দিন</h3><p>আপনার এলাকা, ক্যাম্পাস বা অফিসের কমিউনিটি বেছে নিয়ে এক ক্লিকে সদস্য হোন।</p></div>
+  <div class="step-card"><div class="step-ic">{{ icon('book-open') }}</div><h3>বই যুক্ত করুন বা খুঁজুন</h3><p>নিজের বই ধার, বিনিময়, বিক্রি বা উপহারের জন্য তুলুন; অথবা সব কমিউনিটির বই থেকে খুঁজে নিন।</p></div>
+  <div class="step-card"><div class="step-ic">{{ icon('shield') }}</div><h3>নিরাপদে হস্তান্তর</h3><p>অনুরোধ, দুই-পক্ষীয় হস্তান্তর নিশ্চিতকরণ ও রেটিংয়ের মাধ্যমে ভরসা গড়ে তুলুন।</p></div>
+</div>
+
+<div class="section-head"><div><h2>কী ধরনের বই পাবেন?</h2></div></div>
+<div class="kind-tiles">
+  {% for k,label,sub in [('borrow','ধারে নিন','পড়ে ফেরত দিন'),('swap','বিনিময় করুন','বই দিয়ে বই নিন'),('sell','কিনুন','সদস্যদের কাছ থেকে'),('giveaway','উপহার পান','বিনামূল্যে')] %}
+  <a class="kind-tile k-{{ k }}" href="{{ url_for('books', kind=k) }}"><span class="k-ic">{{ icon({'borrow':'repeat','swap':'swap','sell':'tag','giveaway':'gift'}[k]) }}</span><span><b>{{ label }}</b><small>{{ sub }} · {{ kind_counts.get(k,0)|bn }}টি</small></span></a>
+  {% endfor %}
+</div>
+
+<div class="section-head"><div><h2>সাম্প্রতিক বই</h2><p>সদস্যদের সদ্য যুক্ত করা বই</p></div><a class="btn btn-outline btn-sm" href="{{ url_for('books') }}">সব বই {{ icon('arrow-right') }}</a></div>
+{% if books %}<div class="grid books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+{% else %}{% call empty('📚','এখনো কোনো বই যুক্ত হয়নি','প্রথম বইটি আপনিই যুক্ত করুন — কমিউনিটি আপনার অপেক্ষায়।') %}<a class="btn btn-primary" href="{{ url_for('add_book') if current_user else url_for('register') }}">{{ icon('plus') }}বই যুক্ত করুন</a>{% endcall %}{% endif %}
+
+{% if categories %}
+<div class="section-head"><div><h2>বিষয় ধরে খুঁজুন</h2></div></div>
+<div class="chips">{% for name,cnt in categories %}<a class="chip" href="{{ url_for('books', category=name) }}">{{ name }} <small>{{ cnt|bn }}</small></a>{% endfor %}</div>
+{% endif %}
+
+<div class="section-head"><div><h2>কমিউনিটি আবিষ্কার করুন</h2><p>যেকোনো কমিউনিটিতে সরাসরি যোগ দেওয়া যায়।</p></div><a class="btn btn-outline btn-sm" href="{{ url_for('communities') }}">সব কমিউনিটি {{ icon('arrow-right') }}</a></div>
+{% if communities %}<div class="grid comm-grid">{% for c in communities[:6] %}{{ comm_card(c, book_counts.get(c.id,0), member_counts.get(c.id,0)) }}{% endfor %}</div>
+{% else %}{% call empty('🏘️','কমিউনিটি তৈরি হলে এখানে দেখা যাবে') %}{% endcall %}{% endif %}
+
+{% if wishes %}
+<div class="section-head"><div><h2>সদস্যরা যে বই খুঁজছেন</h2><p>আপনার কাছে থাকলে যোগাযোগ করুন — কারও উপকার হবে।</p></div><a class="btn btn-outline btn-sm" href="{{ url_for('wishlist') }}">সব দেখুন {{ icon('arrow-right') }}</a></div>
+<div class="grid cols-3">{% for w in wishes %}
+  <div class="card tight"><div class="row gap-2 mb-2">{{ avatar(w.user,'sm') }}<span class="small muted">{{ w.user.full_name }}</span></div><h3 class="mb-1">{{ w.title }}</h3><p class="small muted mb-0">{{ w.author or 'লেখক উল্লেখ নেই' }}</p></div>
+{% endfor %}</div>
+{% endif %}
+
+<div class="cta">
+  <div><h2>আপনার তাকের বইগুলো আবার প্রাণ পাক</h2><p>ধুলো জমা বই অন্য কারও প্রিয় গল্প হয়ে উঠতে পারে।</p></div>
+  {% if current_user %}<a class="btn btn-accent btn-lg" href="{{ url_for('add_book') }}">{{ icon('plus') }}বই যুক্ত করুন</a>{% else %}<a class="btn btn-accent btn-lg" href="{{ url_for('register') }}">বিনামূল্যে যোগ দিন</a>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, book_card, empty with context %}
+{% block title %}প্রিয় তালিকা{% endblock %}
+{% block content %}
+<div class="page-head"><h1>আমার প্রিয় বই</h1><p>পছন্দের বই এখানে জমে থাকে; বইটি আবার পাওয়া গেলে আপনাকে জানানো হবে।</p></div>
+{% if books %}<div class="grid books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+{% else %}{% call empty('💚','প্রিয় তালিকায় এখনো কোনো বই নেই','যেকোনো বইয়ের পাতায় ❤ বাটনে চাপ দিয়ে তালিকায় রাখুন।') %}<a class="btn btn-primary" href="{{ url_for('books') }}">{{ icon('search') }}বই খুঁজুন</a>{% endcall %}{% endif %}
+{% endblock %}

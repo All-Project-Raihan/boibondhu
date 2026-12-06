@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, mini_cover with context %}
+{% block title %}{{ other.full_name }} এর সাথে বার্তা{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('messages') }}">বার্তা</a> {{ icon('arrow-right') }} <span>{{ other.full_name }}</span></div>
+<div class="chat">
+  <div class="chat-head">{{ avatar(other,'md') }}<div class="grow"><a href="{{ url_for('member_profile', user_id=other.id) }}"><b>{{ other.full_name }}</b></a><div class="tiny muted">ব্যক্তিগত কথোপকথন</div></div></div>
+  <div class="chat-body">
+    {% if ctx_book %}<a class="chat-book" href="{{ url_for('book_detail', book_id=ctx_book.id) }}">{{ icon('book') }}বই: <b>{{ ctx_book.title }}</b></a>{% endif %}
+    {% for m in messages %}
+      {% set mine = m.sender_id==current_user.id %}
+      {% if m.book and (loop.first or messages[loop.index0-1].book_id!=m.book_id) %}<a class="chat-book" href="{{ url_for('book_detail', book_id=m.book.id) }}">{{ icon('book') }}{{ m.book.title }}</a>{% endif %}
+      <div class="bubble {{ 'me' if mine else 'them' }}">{{ m.body }}</div>
+      <div class="bubble-meta {{ 'me' if mine }}">{{ m.created_at|dtfmt }}{% if mine %} · {{ 'দেখা হয়েছে' if m.id in read_ids else 'পাঠানো হয়েছে' }}{% endif %}</div>
+    {% else %}<p class="muted center" style="margin:auto">এখনো কোনো বার্তা নেই — প্রথম বার্তাটি লিখুন।</p>{% endfor %}
+  </div>
+  <form class="composer" method="post" action="{{ url_for('message_send') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="recipient_id" value="{{ other.id }}">{% if ctx_book %}<input type="hidden" name="book_id" value="{{ ctx_book.id }}">{% endif %}
+    <textarea name="body" maxlength="2000" required rows="1" placeholder="বার্তা লিখুন…" aria-label="বার্তা">{{ draft }}</textarea>
+    <button class="btn btn-primary" type="submit" aria-label="পাঠান">{{ icon('send') }}<span class="hide-sm">পাঠান</span></button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}নতুন পাসওয়ার্ড{% endblock %}
+{% block content %}
+<form class="card narrow" style="max-width:480px" method="post">
+  <h1>নতুন পাসওয়ার্ড দিন</h1><p class="muted">কমপক্ষে {{ MIN_PASSWORD|bn }} অক্ষর।</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="password">নতুন পাসওয়ার্ড</label><div class="pw-wrap"><input id="password" type="password" name="password" minlength="{{ MIN_PASSWORD }}" required autocomplete="new-password" autofocus><button type="button" data-pw-toggle aria-label="পাসওয়ার্ড দেখান">{{ icon('eye') }}</button></div><div class="pw-meter" data-pw-meter><i></i></div></div>
+  <div class="field"><label for="password2">পাসওয়ার্ড আবার লিখুন</label><input id="password2" type="password" name="password2" minlength="{{ MIN_PASSWORD }}" required autocomplete="new-password"></div>
+  <button class="btn btn-primary btn-block" type="submit">{{ icon('check') }}পাসওয়ার্ড সংরক্ষণ করুন</button>
+</form>
+{% endblock %}

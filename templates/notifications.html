@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty with context %}
+{% block title %}নোটিফিকেশন{% endblock %}
+{% block content %}
+<div class="page-head row between wrap-row top"><div><h1>নোটিফিকেশন</h1><p>অনুরোধ, বার্তা, ফেরতের তারিখ ও কমিউনিটির খবর</p></div>
+  {% if items|selectattr('is_read','equalto',false)|list %}<form method="post" action="{{ url_for('notifications_read_all') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm" type="submit">{{ icon('check') }}সব পড়া হয়েছে চিহ্নিত করুন</button></form>{% endif %}</div>
+{% if items %}
+<div class="notif-list">{% for n in items %}
+  <a class="notif {{ '' if n.is_read else 'unread' }}" href="{{ url_for('notification_go', nid=n.id) }}">
+    <span class="n-ic">{{ {'request':'📬','message':'💬','wishlist':'🔎','favorite':'❤️','reminder':'⏰','announcement':'📢','report':'🚩','review':'⭐','handover':'🤝'}.get(n.kind,'🔔') }}</span>
+    <span class="grow"><b>{{ n.title }}</b>{% if n.body %}<span class="n-body">{{ n.body }}</span>{% endif %}<span class="small muted">{{ n.created_at|timeago }}</span></span>
+    {% if not n.is_read %}<i class="n-dot" aria-label="অপঠিত"></i>{% endif %}
+  </a>{% endfor %}</div>
+{% else %}{{ empty('🔔','কোনো নোটিফিকেশন নেই','নতুন অনুরোধ বা বার্তা এলে এখানে দেখতে পাবেন।') }}{% endif %}
+{% endblock %}

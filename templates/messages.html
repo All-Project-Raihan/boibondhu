@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, empty with context %}
+{% block title %}বার্তা{% endblock %}
+{% block content %}
+<div class="page-head"><h1>বার্তা</h1><p>সদস্যদের সাথে আপনার ব্যক্তিগত কথোপকথন।</p></div>
+{% if conversations %}
+<div class="list narrow" style="margin:0;max-width:760px">{% for c in conversations %}
+  <a class="convo {{ 'unread' if c.unread }}" href="{{ url_for('message_thread', other_id=c.user.id) }}">
+    {{ avatar(c.user,'md') }}
+    <div class="grow"><div class="row between"><b>{{ c.user.full_name }}</b><span class="tiny muted">{{ c.last.created_at|timeago }}</span></div>
+      <div class="snip">{% if c.last.sender_id==current_user.id %}আপনি: {% endif %}{{ c.last.body }}</div>
+      {% if c.last.book %}<div class="tiny muted">{{ icon('book') }} {{ c.last.book.title }}</div>{% endif %}</div>
+    {% if c.unread %}<span class="dot-badge">{{ c.unread|bn }}</span>{% endif %}
+  </a>{% endfor %}
+</div>
+{% else %}{% call empty('✉️','এখনো কোনো বার্তা নেই','কোনো বইয়ের পাতা থেকে মালিককে বার্তা পাঠাতে পারবেন।') %}<a class="btn btn-primary" href="{{ url_for('books') }}">বই খুঁজুন</a>{% endcall %}{% endif %}
+{% endblock %}

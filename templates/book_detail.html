@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, cover, book_card, avatar, stars, post_btn with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block meta_desc %}{{ book.title }} — {{ book.author }} · {{ KINDS[book.listing_type] }} · {{ book.community.name }} (বইবন্ধু){% endblock %}
+{% block og_title %}{{ book.title }} — {{ book.author }}{% endblock %}
+{% set is_owner = current_user and current_user.id == book.owner_id %}
+{% set is_admin = current_user and current_user.role == 'super_admin' %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('books') }}">বই</a> {{ icon('arrow-right') }} <a href="{{ url_for('community_detail', slug=book.community.slug) }}">{{ book.community.name }}</a> {{ icon('arrow-right') }} <span>{{ book.title }}</span></div>
+
+{% if book.status in ('hidden','mod_hidden','blocked','deleted') %}
+<div class="notice mb-3">{{ icon('alert') }}<div><b>এই বইটি সবার কাছে দৃশ্যমান নয়।</b> বর্তমান অবস্থা: {{ BOOK_STATUS[book.status] }}। শুধু মালিক ও অ্যাডমিন এই পাতা দেখতে পারছেন।</div></div>
+{% endif %}
+
+<div class="detail">
+  <div class="detail-cover">
+    <div class="frame cover-lg">{{ cover(book) }}</div>
+  </div>
+
+  <div>
+    <div class="row gap-2 wrap-row mb-2">
+      <span class="badge badge-{{ {'borrow':'blue','swap':'purple','sell':'amber','giveaway':'red'}[book.listing_type] }}">{{ icon({'borrow':'repeat','swap':'swap','sell':'tag','giveaway':'gift'}[book.listing_type]) }}{{ KINDS[book.listing_type] }}</span>
+      <span class="badge badge-{{ BOOK_TONE.get(book.status,'gray') }}">{{ BOOK_STATUS[book.status] }}</span>
+      {% if current_user %}<form method="post" action="{{ url_for('toggle_favorite', book_id=book.id) }}" style="margin:0 0 0 auto"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="fav-btn {{ 'on' if is_fav }}" type="submit" aria-pressed="{{ 'true' if is_fav else 'false' }}" title="{{ 'প্রিয় তালিকা থেকে সরান' if is_fav else 'প্রিয় তালিকায় রাখুন' }}">{{ icon('heart') }}<span>{{ 'প্রিয়' if is_fav else 'প্রিয় তালিকায় রাখুন' }}</span></button></form>{% endif %}
+    </div>
+    <h1>{{ book.title }}</h1>
+    <div class="by">{{ book.author }}</div>
+
+    <div class="specs">
+      <div><span>কমিউনিটি</span><b><a href="{{ url_for('community_detail', slug=book.community.slug) }}">{{ book.community.name }}</a></b></div>
+      <div><span>বইয়ের অবস্থা</span><b>{{ CONDITIONS[book.condition] }}</b></div>
+      <div><span>ক্যাটাগরি</span><b><a href="{{ url_for('books', category=book.category) }}">{{ book.category }}</a></b></div>
+      <div><span>ভাষা</span><b>{{ book.language or '—' }}</b></div>
+      {% if book.publisher %}<div><span>প্রকাশক</span><b>{{ book.publisher }}</b></div>{% endif %}
+      {% if book.edition_year %}<div><span>প্রকাশের বছর</span><b>{{ book.edition_year|bn }}</b></div>{% endif %}
+      {% if book.listing_type=='borrow' and book.borrow_days %}<div><span>ধারের মেয়াদ</span><b>{{ book.borrow_days|bn }} দিন</b></div>{% endif %}
+      <div><span>যুক্ত হয়েছে</span><b>{{ book.created_at|timeago }}</b></div>
+    </div>
+
+    {% if book.description %}<p style="white-space:pre-line">{{ book.description }}</p>{% else %}<p class="muted">মালিক কোনো বিবরণ দেননি।</p>{% endif %}
+
+    {# ---- action area #}
+    {% if is_owner %}
+      <div class="action-card">
+        <div class="row between wrap-row">
+          <div><b>এটি আপনার বই</b><div class="small muted">{% if pending_for_book %}{{ pending_for_book|bn }}টি অনুরোধ আপনার উত্তরের অপেক্ষায়{% else %}কোনো অপেক্ষমাণ অনুরোধ নেই{% endif %}</div></div>
+          <div class="row gap-2 wrap-row">
+            {% if pending_for_book %}<a class="btn btn-accent btn-sm" href="{{ url_for('dashboard') }}#t-incoming">অনুরোধ দেখুন</a>{% endif %}
+            <a class="btn btn-outline btn-sm" href="{{ url_for('edit_book', book_id=book.id) }}">{{ icon('edit') }}সম্পাদনা</a>
+            {% if book.status != 'deleted' %}{{ post_btn(url_for('delete_book', book_id=book.id), 'মুছুন', 'btn btn-danger btn-sm', {}, 'বইটি আপনার তালিকা থেকে সরাতে চান?') }}{% endif %}
+          </div>
+        </div>
+      </div>
+    {% elif current_user and book.status == 'available' %}
+      {% if my_request %}
+        <div class="action-card"><div class="row gap-3 top">{{ icon('check-circle') }}<div><b>আপনার অনুরোধ চলমান ({{ REQUEST_STATUS[my_request.status] }})</b><div class="small muted">অগ্রগতি দেখতে বা বাতিল করতে ড্যাশবোর্ডে যান।</div></div><a class="btn btn-outline btn-sm" style="margin-left:auto" href="{{ url_for('dashboard') }}#t-outgoing">ড্যাশবোর্ড</a></div></div>
+      {% else %}
+        <form class="action-card" method="post" action="{{ url_for('request_book', book_id=book.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="request_type" value="{{ {'borrow':'borrow','swap':'swap','sell':'buy','giveaway':'claim'}[book.listing_type] }}">
+          {% if book.listing_type=='sell' %}<div class="price-big mb-1">{{ book.price|money }}</div>{% endif %}
+          <h2 class="h3" style="font-size:1.2rem">{{ {'borrow':'ধার নিতে চাই','swap':'বিনিময়ের প্রস্তাব দিন','sell':'কিনতে চাই','giveaway':'বইটি চাই'}[book.listing_type] }}</h2>
+          {% if book.listing_type=='borrow' %}<div class="field"><label for="due_date">কবে ফেরত দেবেন? <span class="muted">(ঐচ্ছিক)</span></label><input id="due_date" type="date" name="due_date" min="{{ today }}"><span class="hint">ফাঁকা রাখলে মালিকের নির্ধারিত মেয়াদ{% if book.borrow_days %} ({{ book.borrow_days|bn }} দিন){% endif %} ধরা হবে।</span></div>{% endif %}
+          <div class="field"><label for="note">মালিকের জন্য বার্তা <span class="muted">(ঐচ্ছিক)</span></label><textarea id="note" name="note" maxlength="1500" rows="3" placeholder="{{ 'আপনার কোন বইটি বিনিময়ে দিতে চান?' if book.listing_type=='swap' else 'নিজের পরিচয় বা সুবিধাজনক সময়/স্থান লিখুন' }}"></textarea></div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">{{ icon('send') }}অনুরোধ পাঠান</button>
+          <p class="small muted mt-2 mb-0">{{ icon('shield') }} অনলাইন পেমেন্ট নেই — বিক্রির অর্থ সদস্যরা সরাসরি লেনদেন করবেন।</p>
+        </form>
+      {% endif %}
+    {% elif not current_user %}
+      <div class="action-card center"><b>এই বইটি পেতে লগইন করুন</b><p class="small muted">অনুরোধ পাঠাতে ও মালিকের সাথে কথা বলতে অ্যাকাউন্ট লাগবে।</p><div class="row gap-2" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('login', next=request.path) }}">লগইন</a><a class="btn btn-outline" href="{{ url_for('register') }}">নিবন্ধন</a></div></div>
+    {% else %}
+      <div class="notice">{{ icon('info') }}<div>বইটি এখন পাওয়া যাচ্ছে না ({{ BOOK_STATUS[book.status] }})। চাইলে মালিককে বার্তা পাঠিয়ে জানতে পারেন।</div></div>
+    {% endif %}
+    {% if is_admin and not is_owner %}<div class="mt-2"><a class="btn btn-ghost btn-sm" href="{{ url_for('edit_book', book_id=book.id) }}">{{ icon('shield') }}অ্যাডমিন হিসেবে সম্পাদনা</a></div>{% endif %}
+
+    {# ---- owner card #}
+    <div class="owner-card mt-3">
+      {{ avatar(book.owner,'md') }}
+      <div class="grow">
+        <div class="small muted">বইয়ের মালিক</div>
+        <a href="{{ url_for('member_profile', user_id=book.owner.id) }}"><b>{{ book.owner.full_name }}</b></a> <a class="small" href="{{ url_for('member_books', user_id=book.owner.id) }}">· সব বই দেখুন</a>
+        <div class="small muted">{% if owner_rating is not none %}{{ stars(owner_rating) }} {{ owner_rating|bn }} ({{ owner_rating_count|bn }}টি মতামত){% else %}এখনো কোনো রেটিং নেই{% endif %} · {{ owner_completed|bn }}টি সম্পন্ন লেনদেন</div>
+      </div>
+    </div>
+
+    {% if current_user and not is_owner %}
+    <details class="fold mt-3" {% if request.args.get('msg') %}open{% endif %}>
+      <summary>{{ icon('mail') }}মালিককে বার্তা পাঠান</summary>
+      <form method="post" action="{{ url_for('message_send') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="recipient_id" value="{{ book.owner_id }}"><input type="hidden" name="book_id" value="{{ book.id }}"><input type="hidden" name="back" value="book">
+        <div class="field"><textarea name="body" maxlength="2000" required rows="3" placeholder="বইটি সম্পর্কে জানতে লিখুন…"></textarea></div>
+        <button class="btn btn-outline btn-sm" type="submit">বার্তা পাঠান</button>
+      </form>
+    </details>
+    <details class="fold mt-2">
+      <summary>{{ icon('flag') }}এই বই সম্পর্কে অভিযোগ জানান</summary>
+      <form method="post" action="{{ url_for('report_book', book_id=book.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="reason">কারণ</label><select id="reason" name="reason" required><option value="">কারণ নির্বাচন করুন</option>{% for reason in REPORT_REASONS %}<option>{{ reason }}</option>{% endfor %}</select></div>
+        <div class="field"><textarea name="details" maxlength="1200" rows="3" placeholder="বিস্তারিত (ঐচ্ছিক)"></textarea></div>
+        <button class="btn btn-danger btn-sm" type="submit">অভিযোগ পাঠান</button>
+      </form>
+    </details>
+    {% endif %}
+
+    <div class="share-row mt-3">
+      <span class="small muted" style="align-self:center">শেয়ার করুন:</span>
+      <button type="button" class="btn btn-outline btn-sm" data-copy="{{ request.url }}">{{ icon('link') }}লিংক কপি</button>
+      <a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ (book.title ~ ' — বইবন্ধুতে আছে: ' ~ request.url)|urlencode }}">{{ icon('share') }}WhatsApp</a>
+    </div>
+  </div>
+</div>
+
+{% if other_copies %}
+<section class="mt-4">
+  <div class="section-head"><div><h2>এই বইটি আরও যাঁদের কাছে আছে</h2><p>একই নাম ও লেখকের বই — নামের উপর ক্লিক করলে তাঁর পুরো সংগ্রহ দেখা যাবে</p></div></div>
+  <div class="card tight">{% for c in other_copies %}
+    <div class="review row between wrap-row"><span class="row gap-2">{{ avatar(c.owner,'sm') }}<span><a href="{{ url_for('member_books', user_id=c.owner_id) }}"><b>{{ c.owner.full_name }}</b></a><span class="small muted"> · {{ c.community.name }}</span></span></span>
+      <span class="row gap-2"><span class="badge badge-{{ {'borrow':'blue','swap':'purple','sell':'amber','giveaway':'red'}[c.listing_type] }}">{{ KINDS[c.listing_type] }}{% if c.listing_type=='sell' %} · {{ c.price|money }}{% endif %}</span><a class="btn btn-outline btn-sm" href="{{ url_for('book_detail', book_id=c.id) }}">দেখুন</a></span></div>
+  {% endfor %}</div>
+</section>
+{% endif %}
+<section id="notes" class="mt-4">
+  <div class="section-head"><div><h2>পাঠ-পর্যালোচনা</h2><p>{% if notes %}{{ stars(note_avg) }} {{ (note_avg|round(1))|bn }} · {{ notes|length|bn }}টি পর্যালোচনা{% else %}এখনো কেউ পর্যালোচনা লেখেননি — প্রথম হোন!{% endif %}</p></div></div>
+  {% if current_user and not is_owner %}
+  <details class="fold mb-3" {% if not my_note %}open{% endif %}>
+    <summary>{{ icon('edit') }}{{ 'আপনার পর্যালোচনা সম্পাদনা' if my_note else 'পর্যালোচনা লিখুন' }}</summary>
+    <form method="post" action="{{ url_for('add_note', book_id=book.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><span class="label">আপনার রেটিং ও মতামত</span>
+        <div class="star-pick">{% for i in (5,4,3,2,1) %}<input type="radio" id="nr{{ i }}" name="rating" value="{{ i }}" {{ 'checked' if my_note and my_note.rating==i }} required><label for="nr{{ i }}" title="{{ i|bn }} তারা">★</label>{% endfor %}</div></div>
+      <div class="field"><textarea name="body" rows="4" minlength="10" maxlength="1500" required placeholder="বইটি কেমন লাগল? (১০–১৫০০ অক্ষর)">{{ my_note.body if my_note else '' }}</textarea></div>
+      <button class="btn btn-primary btn-sm" type="submit">{{ icon('check') }}পর্যালোচনা সংরক্ষণ</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if notes %}<div class="card tight">{% for n in notes %}
+    <div class="review"><div class="row between wrap-row"><span class="row gap-2">{{ avatar(n.user,'sm') }}<a href="{{ url_for('member_profile', user_id=n.user_id) }}"><b>{{ n.user.full_name }}</b></a></span>{{ stars(n.rating) }}</div>
+      <p class="mt-1 mb-1" style="white-space:pre-line">{{ n.body }}</p>
+      <div class="small muted row gap-2">{{ n.created_at|timeago }}{% if current_user and (current_user.id==n.user_id or is_admin) %}{{ post_btn(url_for('delete_note', note_id=n.id), 'মুছুন', 'btn btn-ghost btn-sm', {}, 'পর্যালোচনাটি মুছতে চান?') }}{% endif %}</div></div>
+  {% endfor %}</div>{% endif %}
+</section>
+
+{% if related %}
+<div class="section-head"><div><h2>আরও কিছু বই</h2><p>একই লেখক বা একই বিষয়ের বই</p></div></div>
+<div class="grid books-grid">{% for b in related %}{{ book_card(b) }}{% endfor %}</div>
+{% endif %}
+{% endblock %}

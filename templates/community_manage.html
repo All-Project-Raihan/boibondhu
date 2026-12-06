@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, mini_cover, post_btn with context %}
+{% block title %}{{ community.name }} — পরিচালনা{% endblock %}
+{% block content %}
+<div class="page-head row between wrap-row top"><div><h1>{{ community.name }} — পরিচালনা</h1><p>সদস্য, বই মডারেশন ও অভিযোগ ব্যবস্থাপনা</p></div><a class="btn btn-outline" href="{{ url_for('community_detail', slug=community.slug) }}">{{ icon('arrow-left') }}কমিউনিটিতে ফিরুন</a></div>
+{% set open_reports = reports|selectattr('status','equalto','open')|list %}
+<div>
+<div class="tabs" role="tablist" data-tabs>
+  <button class="tab" role="tab" data-target="t-members" aria-selected="true">{{ icon('users') }}সদস্য <span class="badge">{{ members|length|bn }}</span></button>
+  <button class="tab" role="tab" data-target="t-books" aria-selected="false">{{ icon('book') }}বই</button>
+  <button class="tab" role="tab" data-target="t-reports" aria-selected="false">{{ icon('flag') }}অভিযোগ{% if open_reports %} <span class="dot-badge">{{ open_reports|length|bn }}</span>{% endif %}</button>
+  <button class="tab" role="tab" data-target="announcements" aria-selected="false">{{ icon('megaphone') }}ঘোষণা</button>
+  <button class="tab" role="tab" data-target="t-log" aria-selected="false">{{ icon('clock') }}কার্যক্রমের ইতিহাস</button>
+</div>
+
+<section class="tab-panel active" id="t-members"><div class="table-wrap"><table class="t"><thead><tr><th>সদস্য</th><th>ইমেইল</th><th>ভূমিকা</th><th></th></tr></thead><tbody>
+{% for m in members %}<tr><td><div class="tcell">{{ avatar(m.user,'sm') }}<a href="{{ url_for('member_profile', user_id=m.user.id) }}">{{ m.user.full_name }}</a></div></td><td>{{ m.user.email }}</td>
+<td><span class="badge badge-{{ 'amber' if m.role=='community_admin' else 'gray' }}">{{ 'কমিউনিটি অ্যাডমিন' if m.role=='community_admin' else 'সদস্য' }}</span></td>
+<td class="right">{% if m.user_id!=current_user.id or current_user.role=='super_admin' %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="membership_id" value="{{ m.id }}">
+{% if m.role=='community_admin' %}<button class="btn btn-outline btn-sm" name="action" value="make_member">সদস্য করুন</button>{% else %}<button class="btn btn-outline btn-sm" name="action" value="make_admin">অ্যাডমিন করুন</button>{% endif %}
+<button class="btn btn-danger btn-sm" name="action" value="remove_member" data-confirm="সদস্যকে সরাতে চান?">সরান</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="center muted">কোনো সদস্য নেই।</td></tr>{% endfor %}</tbody></table></div></section>
+
+<section class="tab-panel" id="t-books"><div class="table-wrap"><table class="t"><thead><tr><th>বই</th><th>মালিক</th><th>অবস্থা</th><th></th></tr></thead><tbody>
+{% for b in books %}<tr><td><div class="tcell">{{ mini_cover(b) }}<a href="{{ url_for('book_detail', book_id=b.id) }}">{{ b.title }}</a></div></td><td><a href="{{ url_for('member_books', user_id=b.owner_id) }}">{{ b.owner.full_name }}</a></td>
+<td><span class="badge badge-{{ BOOK_TONE.get(b.status,'gray') }}">{{ BOOK_STATUS.get(b.status,b.status) }}</span></td>
+<td class="right">{% if b.status=='available' %}{{ post_btn('', 'লুকান', 'btn btn-danger btn-sm', {'action':'hide_book','book_id':b.id}) }}{% elif b.status=='mod_hidden' %}{{ post_btn('', 'প্রকাশ করুন', 'btn btn-primary btn-sm', {'action':'show_book','book_id':b.id}) }}{% else %}<span class="small muted">{{ 'মালিক লুকিয়েছেন' if b.status=='hidden' else 'পরিবর্তনযোগ্য নয়' }}</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="center muted">কোনো বই নেই।</td></tr>{% endfor %}</tbody></table></div></section>
+
+<section class="tab-panel" id="t-reports">{% for r in reports %}
+<div class="item mb-2"><div class="grow"><div class="row between wrap-row"><b>{{ r.reason }} — {{ r.book.title if r.book else 'বই আর উপলভ্য নেই' }}</b><span class="badge badge-{{ 'amber' if r.status=='open' else 'gray' }}">{{ REPORT_STATUS.get(r.status, r.status) }}</span></div>
+<div class="small muted">অভিযোগকারী: {{ r.reporter.full_name }} · {{ r.created_at|timeago }}</div><p class="mt-1 mb-1">{{ r.details or 'বিস্তারিত দেওয়া হয়নি।' }}</p>
+{% if r.status=='open' %}<form class="row gap-2 wrap-row" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="report_id" value="{{ r.id }}"><input class="grow" name="resolution_note" maxlength="500" placeholder="সিদ্ধান্তের নোট (ঐচ্ছিক)" aria-label="সিদ্ধান্তের নোট"><button class="btn btn-primary btn-sm" name="action" value="resolve_report">সমাধান</button><button class="btn btn-outline btn-sm" name="action" value="dismiss_report">গ্রহণযোগ্য নয়</button></form>
+{% elif r.resolution_note %}<div class="note small">{{ r.resolution_note }}</div>{% endif %}</div></div>
+{% else %}<div class="empty"><div class="em">✅</div><h3>কোনো অভিযোগ নেই</h3></div>{% endfor %}</section>
+
+<section class="tab-panel" id="announcements">
+  <form class="card mb-3" method="post" action="{{ url_for('post_announcement', slug=community.slug) }}">
+    <div class="card-title">{{ icon('megaphone') }}নতুন ঘোষণা</div>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field"><label for="an-t">শিরোনাম</label><input id="an-t" name="title" maxlength="150" required></div>
+    <div class="field"><label for="an-b">ঘোষণার বিবরণ</label><textarea id="an-b" name="body" rows="4" maxlength="3000" required placeholder="যেমন: এই শুক্রবার বিকেল ৫টায় ক্লাব-ঘরে বই-আদান-প্রদানের আসর।"></textarea><span class="hint">প্রকাশ করলে কমিউনিটির সব সদস্য নোটিফিকেশন (ও ইমেইল, যদি চালু থাকে) পাবেন।</span></div>
+    <button class="btn btn-primary" type="submit">{{ icon('send') }}ঘোষণা প্রকাশ করুন</button>
+  </form>
+  {% for a in announcements %}<div class="item mb-2"><div class="grow"><div class="row between wrap-row"><b>{{ a.title }}</b><span class="small muted">{{ a.created_at|dtfmt }}</span></div><p class="mt-1 mb-1" style="white-space:pre-line">{{ a.body }}</p>
+    {{ post_btn(url_for('delete_announcement', slug=community.slug, ann_id=a.id), 'মুছুন', 'btn btn-danger btn-sm', {}, 'ঘোষণাটি মুছতে চান?') }}</div></div>
+  {% else %}<p class="muted">কোনো ঘোষণা নেই।</p>{% endfor %}
+</section>
+
+<section class="tab-panel" id="t-log"><div class="card tight">{% for a in activities %}<div class="review row between wrap-row"><div><b>{{ a.actor_name }}</b> — {{ a.details }}</div><span class="small muted">{{ a.created_at|dtfmt }}</span></div>
+{% else %}<p class="muted mb-0">এখনো কোনো প্রশাসনিক কার্যক্রম রেকর্ড হয়নি।</p>{% endfor %}</div></section>
+</div>
+{% endblock %}

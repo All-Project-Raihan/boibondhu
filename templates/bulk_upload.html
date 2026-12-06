@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}Excel দিয়ে বই যুক্ত করুন{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('add_book') }}">বই যুক্ত করুন</a> {{ icon('arrow-right') }} <span>Excel আপলোড</span></div>
+<div class="page-head"><h1>Excel দিয়ে একসঙ্গে বই যুক্ত করুন</h1><p>একবারে সর্বোচ্চ ৫০০টি বই। তিনটি ধাপে কাজ শেষ।</p></div>
+<div class="grid cols-3 mb-3" style="counter-reset:s">
+  <div class="step-card"><div class="step-ic">{{ icon('file') }}</div><h3>টেমপ্লেট নামান</h3><p>নির্দেশনা ও ক্যাটাগরি তালিকাসহ Excel ফাইল।</p><a class="btn btn-outline btn-sm mt-2" href="{{ url_for('bulk_book_template') }}">{{ icon('arrow-right') }}টেমপ্লেট ডাউনলোড</a></div>
+  <div class="step-card"><div class="step-ic">{{ icon('edit') }}</div><h3>বইয়ের তথ্য লিখুন</h3><p>নাম ও লেখক আবশ্যক। অবস্থা/লেনদেনের ধরন বাংলায় বা ইংরেজিতে লেখা যাবে।</p></div>
+  <div class="step-card"><div class="step-ic">{{ icon('upload') }}</div><h3>আপলোড করুন</h3><p>নিচে কমিউনিটি বেছে ফাইল দিন। সব সারি ঠিক থাকলে তবেই বইগুলো যোগ হবে।</p></div>
+</div>
+<form class="card narrow" style="margin:0;max-width:720px" method="post" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not communities %}<div class="notice">{{ icon('alert') }}<div>আগে একটি কমিউনিটিতে যোগ দিন। <a href="{{ url_for('communities') }}">কমিউনিটি দেখুন</a></div></div>
+  {% else %}
+  <div class="field"><label for="community_id">কোন কমিউনিটিতে যুক্ত হবে?</label><select id="community_id" name="community_id" required>{% for c in communities %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="file">পূরণ করা Excel ফাইল (.xlsx)</label><input id="file" type="file" name="file" accept=".xlsx" required></div>
+  <button class="btn btn-primary btn-lg" type="submit">{{ icon('upload') }}যাচাই ও আপলোড</button>
+  <div class="notice info mt-3">{{ icon('info') }}<div class="small">কোনো সারিতে ভুল থাকলে <b>কোনো বই যোগ হবে না</b> — ভুলগুলো ঠিক করে আবার আপলোড করুন। ছবি Excel-এ যায় না; বই যুক্ত হওয়ার পর প্রতিটি বইয়ের পাতা থেকে ছবি দিতে পারবেন।</div></div>
+  {% endif %}
+</form>
+{% endblock %}

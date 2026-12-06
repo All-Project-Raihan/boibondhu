@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}ইমেইল যাচাই{% endblock %}
+{% block content %}
+<div class="card narrow center" style="max-width:520px">
+  <div style="font-size:2.6rem">{{ '✅' if verified else '📧' }}</div>
+  <h1>ইমেইল যাচাই</h1>
+  {% if verified %}
+    <p class="muted">আপনার ইমেইল যাচাই করা হয়েছে।</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">ড্যাশবোর্ড</a>
+  {% else %}
+    <p class="muted">আপনার ইমেইল এখনো যাচাই হয়নি। ইনবক্স (ও স্প্যাম ফোল্ডার) দেখে লিংকে ক্লিক করুন — অথবা নতুন লিংক চেয়ে নিন।</p>
+    <form method="post" action="{{ url_for('verify_resend') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary" type="submit">{{ icon('send') }}যাচাই-লিংক আবার পাঠান</button></form>
+    {% if not mail_configured %}<p class="small muted mt-3">ডেভেলপমেন্ট মোড: SMTP কনফিগার নেই, তাই লিংক সার্ভারের কনসোলে (টার্মিনালে) দেখানো হয়।</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

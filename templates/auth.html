@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% set reg = (mode=='register') %}
+{% block title %}{{ 'নিবন্ধন' if reg else 'লগইন' }}{% endblock %}
+{% block content %}
+<div class="auth">
+  <aside class="auth-side">
+    <div>
+      <h2>{{ 'বইপ্রেমীদের পরিবারে স্বাগতম' if reg else 'আবার স্বাগতম, বইবন্ধু!' }}</h2>
+      <p>{{ 'এক মিনিটেই অ্যাকাউন্ট খুলুন, তারপর আপনার কমিউনিটিতে যোগ দিন।' if reg else 'আপনার বই, অনুরোধ ও বার্তা এক জায়গায়।' }}</p>
+    </div>
+    <ul>
+      <li>{{ icon('book-open') }}<span>ধার, বিনিময়, বিক্রি বা উপহার — বইয়ের মালিক আপনিই ঠিক করেন।</span></li>
+      <li>{{ icon('shield') }}<span>দুই-পক্ষীয় হস্তান্তর নিশ্চিতকরণ ও রেটিংয়ে বাড়তি ভরসা।</span></li>
+      <li>{{ icon('lock') }}<span>আপনার ইমেইল ও ফোন নম্বর পাবলিক প্রোফাইলে দেখানো হয় না।</span></li>
+    </ul>
+  </aside>
+  <div class="auth-form">
+    <h1>{{ 'নতুন অ্যাকাউন্ট' if reg else 'লগইন' }}</h1>
+    <p class="muted mb-3">{{ 'বিনামূল্যে নিবন্ধন করুন।' if reg else 'ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।' }}</p>
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      {% if reg %}
+      <div class="field"><label for="full_name">পূর্ণ নাম</label><input id="full_name" name="full_name" maxlength="120" required autocomplete="name" value="{{ form.get('full_name','') }}"></div>
+      <div class="field"><label for="phone">মোবাইল নম্বর <span class="muted">(ঐচ্ছিক)</span></label><input id="phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone','') }}"><span class="hint">শুধু প্রয়োজনে অন্য সদস্যের সাথে যোগাযোগে ব্যবহৃত হবে; পাবলিক প্রোফাইলে দেখানো হয় না।</span></div>
+      {% endif %}
+      <div class="field"><label for="email">ইমেইল</label><input id="email" type="email" name="email" required autocomplete="email" value="{{ form.get('email','') }}" {% if not reg %}autofocus{% endif %}></div>
+      <div class="field"><label for="password">পাসওয়ার্ড{% if reg %} <span class="muted">(কমপক্ষে {{ MIN_PASSWORD|bn }} অক্ষর)</span>{% endif %}</label>
+        <div class="pw-wrap"><input id="password" type="password" name="password" {% if reg %}minlength="{{ MIN_PASSWORD }}"{% endif %} required autocomplete="{{ 'new-password' if reg else 'current-password' }}"><button type="button" data-pw-toggle aria-label="পাসওয়ার্ড দেখান">{{ icon('eye') }}</button></div>
+        {% if reg %}<div class="pw-meter" data-pw-meter><i></i></div>{% endif %}
+      </div>
+      {% if reg %}<div class="field"><label for="password2">পাসওয়ার্ড আবার লিখুন</label><input id="password2" type="password" name="password2" minlength="{{ MIN_PASSWORD }}" required autocomplete="new-password"></div>{% endif %}
+      {% if not reg %}<p class="small right mb-2"><a href="{{ url_for('forgot_password') }}">পাসওয়ার্ড ভুলে গেছেন?</a></p>{% endif %}
+      <button class="btn btn-primary btn-lg btn-block" type="submit">{{ 'নিবন্ধন করুন' if reg else 'লগইন করুন' }}</button>
+    </form>
+    <p class="small mt-3 mb-0 center">{% if reg %}ইতিমধ্যে অ্যাকাউন্ট আছে? <a href="{{ url_for('login') }}">লগইন করুন</a>{% else %}নতুন এখানে? <a href="{{ url_for('register') }}">বিনামূল্যে নিবন্ধন করুন</a>{% endif %}</p>
+  </div>
+</div>
+{% endblock %}

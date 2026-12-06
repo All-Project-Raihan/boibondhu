@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}পাসওয়ার্ড রিসেট{% endblock %}
+{% block content %}
+<form class="card narrow" style="max-width:480px" method="post">
+  <h1>পাসওয়ার্ড রিসেট</h1><p class="muted">আপনার ইমেইল দিন; আমরা রিসেটের লিংক পাঠাব।</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="email">ইমেইল</label><input id="email" type="email" name="email" required autofocus autocomplete="email"></div>
+  <button class="btn btn-primary btn-block" type="submit">{{ icon('send') }}রিসেট লিংক পাঠান</button>
+  <p class="small center mt-3 mb-0"><a href="{{ url_for('login') }}">লগইনে ফিরে যান</a></p>
+</form>
+{% endblock %}

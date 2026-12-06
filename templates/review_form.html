@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar with context %}
+{% block title %}লেনদেনের মতামত{% endblock %}
+{% block content %}
+<form class="card narrow" style="margin:0;max-width:600px" method="post">
+  <h1>লেনদেনের অভিজ্ঞতা জানান</h1>
+  <div class="row gap-3 mb-3">{{ avatar(reviewee,'md') }}<div><b>{{ reviewee.full_name }}</b><div class="small muted">বই: {{ transaction.book.title }}</div></div></div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><span class="label center">আপনার রেটিং</span>
+    <div class="rating-pick">{% for n in range(5,0,-1) %}<input type="radio" id="r{{ n }}" name="rating" value="{{ n }}" required><label for="r{{ n }}" title="{{ n|bn }} তারা">★</label>{% endfor %}</div></div>
+  <div class="field"><label for="comment">মন্তব্য <span class="muted">(ঐচ্ছিক)</span></label><textarea id="comment" name="comment" rows="4" maxlength="1000" placeholder="লেনদেনের অভিজ্ঞতা সম্পর্কে লিখুন"></textarea></div>
+  <p class="small muted">প্রতি লেনদেনে একজন সদস্য একবারই মতামত দিতে পারবেন।</p>
+  <button class="btn btn-primary" type="submit">মতামত জমা দিন</button> <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">পরে</a>
+</form>
+{% endblock %}

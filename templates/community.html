@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, book_card, avatar, empty with context %}
+{% block title %}{{ community.name }}{% endblock %}
+{% block meta_desc %}{{ community.name }} ({{ community.area }}) — বইবন্ধুর কমিউনিটি লাইব্রেরি{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('communities') }}">কমিউনিটি</a> {{ icon('arrow-right') }} <span>{{ community.name }}</span></div>
+<section class="comm-hero">
+  <div style="position:relative;z-index:1">
+    <span class="badge" style="background:rgba(255,255,255,.18);color:#fff">{{ icon('book-open') }}কমিউনিটি লাইব্রেরি</span>
+    <h1 class="mt-2">{{ community.name }}</h1>
+    <div class="area mb-2">{{ icon('pin') }}{{ community.area }}</div>
+    {% if community.description %}<p>{{ community.description }}</p>{% endif %}
+    <div class="row stats">
+      <div><b>{{ member_count|bn }}</b><span>সদস্য</span></div>
+      <div><b>{{ total_books|bn }}</b><span>উপলভ্য বই</span></div>
+      {% if recent_members %}<div class="face-pile" title="সাম্প্রতিক সদস্য">{% for m in recent_members[:5] %}{{ avatar(m.user,'sm') }}{% endfor %}</div>{% endif %}
+    </div>
+    {% if admins %}<p class="small mt-2 mb-0" style="color:#bfe0d0">অ্যাডমিন: {% for a in admins %}<a href="{{ url_for('member_profile', user_id=a.user_id) }}" style="color:#fff">{{ a.user.full_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  </div>
+  <div class="stack" style="position:relative;z-index:1;min-width:210px">
+    {% if current_user %}
+      {% if joined %}
+        <span class="badge badge-green" style="justify-content:center;padding:8px">{{ icon('check') }}আপনি সদস্য</span>
+        <a class="btn btn-accent" href="{{ url_for('add_book') }}">{{ icon('plus') }}এখানে বই যুক্ত করুন</a>
+        {% if current_user.role=='super_admin' or community in managed_communities %}<a class="btn btn-glass" href="{{ url_for('community_manage', slug=community.slug) }}">{{ icon('shield') }}কমিউনিটি পরিচালনা</a>{% endif %}
+        <form method="post" action="{{ url_for('leave_community', slug=community.slug) }}" data-confirm="কমিউনিটি ছাড়তে চান?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm btn-block" style="color:#cfe8dc">কমিউনিটি ছাড়ুন</button></form>
+      {% else %}
+        <form method="post" action="{{ url_for('join_community', slug=community.slug) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-accent btn-lg btn-block">{{ icon('plus') }}সরাসরি যোগ দিন</button></form>
+        {% if current_user.role=='super_admin' %}<a class="btn btn-glass" href="{{ url_for('community_manage', slug=community.slug) }}">{{ icon('shield') }}পরিচালনা</a>{% endif %}
+      {% endif %}
+    {% else %}
+      <a class="btn btn-accent btn-lg" href="{{ url_for('login', next=request.path) }}">যোগ দিতে লগইন করুন</a>
+      <a class="btn btn-glass" href="{{ url_for('register') }}">নতুন অ্যাকাউন্ট খুলুন</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if announcements %}
+<section class="announce mb-3">{% for a in announcements %}
+  <div class="announce-item"><div class="ai-ic">{{ icon('megaphone') }}</div><div><b>{{ a.title }}</b><p class="mb-0" style="white-space:pre-line">{{ a.body }}</p><div class="small muted">{{ a.author.full_name if a.author else 'অ্যাডমিন' }} · {{ a.created_at|timeago }}</div></div></div>
+{% endfor %}</section>
+{% endif %}
+<div class="section-head"><div><h2>এই কমিউনিটির বই</h2></div>
+  <form class="row gap-2" method="get" role="search" style="min-width:min(100%,340px)"><div class="input-icon grow">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="এই কমিউনিটিতে খুঁজুন" aria-label="এই কমিউনিটিতে খুঁজুন"></div>{% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}<button class="btn btn-primary btn-sm">খুঁজুন</button></form>
+</div>
+{% if categories %}<div class="chips mb-3"><a class="chip {{ 'active' if not category }}" href="{{ url_for('community_detail', slug=community.slug, q=q or None) }}">সব</a>{% for name,cnt in categories %}<a class="chip {{ 'active' if category==name }}" href="{{ url_for('community_detail', slug=community.slug, category=name, q=q or None) }}">{{ name }} <small>{{ cnt|bn }}</small></a>{% endfor %}</div>{% endif %}
+{% if books %}<div class="grid books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+{% else %}{% call empty('📖','এখানে এখনো কোনো বই নেই' if not (q or category) else 'কোনো বই মেলেনি','সদস্য হয়ে প্রথম বইটি আপনিই যুক্ত করুন।' if not (q or category) else 'অন্য শব্দে বা ক্যাটাগরিতে খুঁজে দেখুন।') %}{% if joined and not (q or category) %}<a class="btn btn-primary" href="{{ url_for('add_book') }}">{{ icon('plus') }}বই যুক্ত করুন</a>{% endif %}{% endcall %}{% endif %}
+{% endblock %}

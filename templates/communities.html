@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, comm_card, empty with context %}
+{% block title %}কমিউনিটি{% endblock %}
+{% block content %}
+<div class="page-head row between wrap-row top">
+  <div><h1>কমিউনিটি</h1><p>পছন্দের কমিউনিটিতে সরাসরি যোগ দিন। সব কমিউনিটির বই সবাই দেখতে পারেন; বই যুক্ত করতে সদস্য হতে হয়।</p></div>
+  {% if current_user and current_user.role=='super_admin' %}<a class="btn btn-outline" href="{{ url_for('admin') }}#t-communities">{{ icon('plus') }}নতুন কমিউনিটি</a>{% endif %}
+</div>
+{% if communities %}
+<div class="grid comm-grid">{% for c in communities %}{{ comm_card(c, book_counts.get(c.id,0), member_counts.get(c.id,0), c.id in joined_ids) }}{% endfor %}</div>
+{% else %}
+{% call empty('🏘️','এখনো কোনো কমিউনিটি তৈরি হয়নি','নতুন কমিউনিটি শুধু কেন্দ্রীয় অ্যাডমিন তৈরি করতে পারেন।') %}{% endcall %}
+{% endif %}
+{% endblock %}

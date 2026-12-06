@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, post_btn with context %}
+{% block title %}বই সম্পাদনা{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('dashboard') }}">ড্যাশবোর্ড</a> {{ icon('arrow-right') }} <a href="{{ url_for('book_detail', book_id=book.id) }}">{{ book.title }}</a> {{ icon('arrow-right') }} <span>সম্পাদনা</span></div>
+<div class="page-head"><h1>বই সম্পাদনা</h1></div>
+<div class="narrow" style="max-width:860px;margin:0">
+  <form class="card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_book_form.html" %}
+    <div class="field">
+      <label for="status">দৃশ্যমানতা</label>
+      {% if book.status in ['available','hidden'] %}
+        <select id="status" name="status"><option value="available" {{ 'selected' if (form.get('status') if form else book.status)=='available' }}>পাওয়া যাচ্ছে — সবাই দেখতে পারবে</option><option value="hidden" {{ 'selected' if (form.get('status') if form else book.status)=='hidden' }}>লুকানো — শুধু আমি দেখতে পাব</option></select>
+      {% else %}
+        <input value="{{ BOOK_STATUS[book.status] }}" disabled>
+        <span class="hint">লেনদেন চলাকালে বা অ্যাডমিন ব্যবস্থা নিলে এখান থেকে অবস্থা বদলানো যায় না।</span>
+      {% endif %}
+    </div>
+    <div class="row gap-2 wrap-row"><button class="btn btn-primary" type="submit">{{ icon('check') }}পরিবর্তন সংরক্ষণ</button><a class="btn btn-ghost" href="{{ url_for('book_detail', book_id=book.id) }}">বাতিল</a></div>
+  </form>
+  {% if book.status != 'deleted' %}
+  <div class="card mt-3" style="border-color:#efc4ba"><div class="card-title" style="color:var(--rose)">{{ icon('trash') }}বইটি মুছে ফেলুন</div><p class="small muted">বইটি আপনার তালিকা ও সার্চ থেকে সরে যাবে; পুরোনো লেনদেনের ইতিহাস সংরক্ষিত থাকবে। চলমান অনুরোধ থাকলে মোছা যাবে না।</p>{{ post_btn(url_for('delete_book', book_id=book.id), 'বইটি মুছুন', 'btn btn-danger btn-sm', {}, 'বইটি সরাতে চান?') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

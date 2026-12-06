@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, empty, post_btn with context %}
+{% block title %}বই খুঁজছি{% endblock %}
+{% block content %}
+<div class="page-head row between wrap-row top">
+  <div><h1>বই খুঁজছি</h1><p>সদস্যরা যে বইগুলো খুঁজছেন। আপনার কাছে থাকলে যোগাযোগ করুন।</p></div>
+  {% if current_user %}<a class="btn btn-primary" href="{{ url_for('wishlist_new') }}">{{ icon('plus') }}বই খোঁজার পোস্ট</a>{% else %}<a class="btn btn-primary" href="{{ url_for('login', next=request.path) }}">লগইন করে পোস্ট করুন</a>{% endif %}
+</div>
+<form class="row gap-2 wrap-row mb-3" method="get" role="search">
+  <div class="input-icon grow" style="min-width:220px">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="বইয়ের নাম বা লেখক" aria-label="খুঁজুন"></div>
+  <button class="btn btn-outline">খুঁজুন</button>
+  {% if current_user %}<a class="chip {{ 'active' if mine }}" href="{{ url_for('wishlist', mine=None if mine else 1) }}">শুধু আমার পোস্ট</a>{% endif %}
+</form>
+{% if items %}
+<div class="grid cols-2">{% for item in items %}
+  <div class="card tight">
+    <div class="row between"><span class="badge badge-green">{{ icon('pin') }}{{ item.community.name if item.community else 'সব কমিউনিটি' }}</span><span class="small muted">{{ item.created_at|timeago }}</span></div>
+    <h3 class="mt-2 mb-1">{{ item.title }}</h3>
+    <p class="muted small mb-1">লেখক: {{ item.author or 'উল্লেখ নেই' }}</p>
+    {% if item.note %}<p class="small">{{ item.note }}</p>{% endif %}
+    <div class="row between wrap-row mt-2">
+      <a class="row gap-2 small" href="{{ url_for('member_profile', user_id=item.user_id) }}">{{ avatar(item.user,'sm') }}{{ item.user.full_name }}</a>
+      <div class="row gap-2">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('books', q=item.title) }}">{{ icon('search') }}সাইটে খুঁজুন</a>
+        {% if current_user and current_user.id!=item.user_id %}<a class="btn btn-outline btn-sm" href="{{ url_for('message_thread', other_id=item.user_id, draft='আপনার খোঁজা “' ~ item.title ~ '” বইটি সম্পর্কে আমার কাছে তথ্য আছে।') }}">{{ icon('mail') }}যোগাযোগ</a>
+        {% elif current_user and current_user.id==item.user_id %}{{ post_btn(url_for('wishlist_close', item_id=item.id), 'পোস্ট বন্ধ', 'btn btn-ghost btn-sm') }}{% endif %}
+      </div>
+    </div>
+  </div>{% endfor %}
+</div>
+{% else %}{% call empty('📌','কোনো পোস্ট পাওয়া যায়নি','নিজের পছন্দের বইটি জানিয়ে রাখুন — কেউ হয়তো দিতে পারবেন।') %}{% endcall %}{% endif %}
+{% endblock %}

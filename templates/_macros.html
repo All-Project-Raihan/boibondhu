@@ -1,0 +1,77 @@
+{# Shared UI building blocks. Import with: {% from "_macros.html" import ... with context %} #}
+
+{% macro icon(name, cls='') -%}
+<svg class="ic {{ cls }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro avatar(user, size='') -%}
+<span class="avatar {{ size }}" style="--h:{{ (user.id * 67) % 360 }}" aria-hidden="true">{{ user.full_name[:1] }}</span>
+{%- endmacro %}
+
+{% macro stars(value) -%}
+{%- set n = (value or 0)|round|int -%}
+<span class="stars" aria-label="৫ এর মধ্যে {{ value|bn }}"><span>{{ '★' * n }}</span><span class="off">{{ '★' * (5 - n) }}</span></span>
+{%- endmacro %}
+
+{# Book cover: uploaded photo, or a generated "cloth-bound" cover so the grid never looks empty #}
+{% macro cover(book) -%}
+{%- if book.image_url -%}
+<img class="cover-img" src="{{ book.image_url }}" alt="{{ book.title }} — প্রচ্ছদ" loading="lazy">
+{%- else -%}
+<div class="cover-gen" style="--h:{{ (book.id * 53) % 360 }}"><span class="cg-title">{{ book.title }}</span><span class="cg-author">{{ book.author }}</span></div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro book_card(b) -%}
+<a class="book" href="{{ url_for('book_detail', book_id=b.id) }}">
+  <div class="book-cover">{{ cover(b) }}
+    <span class="kind-pill kind-{{ b.listing_type }}">{{ icon({'borrow':'repeat','swap':'swap','sell':'tag','giveaway':'gift'}[b.listing_type]) }}{{ KINDS[b.listing_type] }}</span>
+  </div>
+  <div class="book-body">
+    <h3 class="book-title">{{ b.title }}</h3>
+    <p class="book-author">{{ b.author }}</p>
+    <div class="book-meta"><span>{{ icon('pin') }}{{ b.community.name }}</span>{% if b.listing_type == 'sell' %}<b class="price">{{ b.price|money }}</b>{% endif %}</div>
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro mini_cover(book) -%}
+<a class="cover-sm" href="{{ url_for('book_detail', book_id=book.id) }}" tabindex="-1" aria-hidden="true">{{ cover(book) }}</a>
+{%- endmacro %}
+
+{% macro badge(text, tone='gray') -%}<span class="badge badge-{{ tone }}">{{ text }}</span>{%- endmacro %}
+
+{% macro empty(emoji, title, text='') -%}
+<div class="empty"><div class="em">{{ emoji }}</div><h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}{{ caller() if caller else '' }}</div>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{# Tiny POST form with one button #}
+{% macro post_btn(url, label, cls='btn btn-outline btn-sm', fields={}, confirm='') -%}
+<form method="post" action="{{ url }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{{ csrf() }}{% for k, v in fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="{{ cls }}">{{ label }}</button></form>
+{%- endmacro %}
+
+{# Transaction progress: অনুরোধ → গৃহীত → হস্তান্তর → সম্পন্ন #}
+{% macro track(r) -%}
+{%- set idx = {'pending':0,'accepted':1,'borrowed':2,'completed':3}.get(r.status, 0) -%}
+{%- if r.status in ('pending','accepted','borrowed','completed') -%}
+{%- set labels = ['অনুরোধ','গৃহীত','হস্তান্তর' if r.request_type != 'borrow' else 'ধার চলছে','সম্পন্ন'] -%}
+<div class="track" aria-label="লেনদেনের অগ্রগতি">
+  {%- for l in labels -%}
+    {%- if not loop.first %}<span class="ln {{ 'done' if loop.index0 <= idx }}"></span>{% endif -%}
+    <span class="tp {{ 'done' if loop.index0 < idx or idx == 3 else ('now' if loop.index0 == idx) }}"><i>{{ icon('check') if (loop.index0 < idx or idx == 3) }}</i>{{ l }}</span>
+  {%- endfor -%}
+</div>
+{%- endif -%}
+{%- endmacro %}
+
+{% macro comm_card(c, books=0, members=0, joined=false) -%}
+<a class="comm" href="{{ url_for('community_detail', slug=c.slug) }}">
+  <div class="comm-ic">{{ icon('book-open') }}</div>
+  <h3>{{ c.name }}</h3>
+  <div class="area">{{ icon('pin') }}{{ c.area }}</div>
+  <p class="clamp-2">{{ c.description or 'এই কমিউনিটির বইয়ের সংগ্রহ ঘুরে দেখুন।' }}</p>
+  <div class="comm-stats"><span>{{ icon('book') }} <b>{{ books|bn }}</b> বই</span><span>{{ icon('users') }} <b>{{ members|bn }}</b> সদস্য</span>{% if joined %}<span class="badge badge-green" style="margin-left:auto">{{ icon('check') }}সদস্য</span>{% endif %}</div>
+</a>
+{%- endmacro %}

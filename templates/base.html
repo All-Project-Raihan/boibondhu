@@ -1,0 +1,110 @@
+{%- from "_macros.html" import icon, avatar with context -%}
+{%- set ep = request.endpoint or '' -%}
+<!doctype html>
+<html lang="bn" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% block full_title %}{% block title %}বইবন্ধু{% endblock %} | বইবন্ধু{% endblock %}</title>
+<meta name="description" content="{% block meta_desc %}বইবন্ধু — কমিউনিটিভিত্তিক বই শেয়ারিং প্ল্যাটফর্ম। বই ধার নিন, বিনিময় করুন, কিনুন-বেচুন কিংবা উপহার দিন।{% endblock %}">
+<meta name="theme-color" content="#0f5d46">
+<meta property="og:type" content="website"><meta property="og:site_name" content="বইবন্ধু">
+<meta property="og:title" content="{% block og_title %}বইবন্ধু — বইয়ের বন্ধনে, জ্ঞানের বন্ধুত্বে{% endblock %}">
+<meta property="og:description" content="কমিউনিটিতে বই শেয়ার করুন: ধার, বিনিময়, বিক্রি ও উপহার।">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f5d46'/%3E%3Cpath d='M14 18c8-3 14-2 18 2 4-4 10-5 18-2v28c-8-3-14-2-18 2-4-4-10-5-18-2z' fill='%23fff'/%3E%3Cpath d='M32 20v28' stroke='%230f5d46' stroke-width='3'/%3E%3Cpath d='M40 10v16l4-3 4 3V10z' fill='%23e8a33a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=2.1">
+<script>document.documentElement.className=document.documentElement.className.replace('no-js','js')</script>
+</head>
+<body>
+{% include "_icons.html" %}
+<a class="sr-only" href="#main">মূল বিষয়বস্তুতে যান</a>
+
+<header class="topbar{{ ' is-admin' if current_user and current_user.role=='super_admin' }}">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="বইবন্ধু — হোম">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#0f5d46"/><path d="M13 19c8-3 14-2 19 2 5-4 11-5 19-2v28c-8-3-14-2-19 2-5-4-11-5-19-2z" fill="#fff"/><path d="M32 21v28" stroke="#0f5d46" stroke-width="3"/><path d="M41 9v17l4.500-3.500L50 26V9z" fill="#e8a33a"/></svg>
+      বইবন্ধু
+    </a>
+    <nav class="nav" aria-label="প্রধান মেনু">
+      <a href="{{ url_for('communities') }}" {% if ep.startswith('communit') or ep=='community_detail' %}aria-current="page"{% endif %}>{{ icon('users') }}কমিউনিটি</a>
+      <a href="{{ url_for('books') }}" {% if ep=='books' %}aria-current="page"{% endif %}>{{ icon('search') }}বই খুঁজুন</a>
+      <a href="{{ url_for('wishlist') }}" {% if ep.startswith('wishlist') %}aria-current="page"{% endif %}>{{ icon('bookmark') }}খুঁজছি</a>
+      {% if current_user %}<a href="{{ url_for('messages') }}" {% if ep.startswith('message') %}aria-current="page"{% endif %}>{{ icon('mail') }}বার্তা{% if unread_count %}<span class="dot-badge">{{ unread_count|bn }}</span>{% endif %}</a>{% endif %}
+    </nav>
+    <div class="nav-actions">
+      <a class="lang-toggle" href="{{ url_for('set_language', code='bn' if lang=='en' else 'en', next=request.full_path.rstrip('?')) }}" title="{{ 'বাংলা' if lang=='en' else 'English' }}" hreflang="{{ 'bn' if lang=='en' else 'en' }}">{{ icon('globe') }}<span>{{ 'বাংলা' if lang=='en' else 'EN' }}</span></a>
+      {% if current_user %}
+        <a class="bell" href="{{ url_for('notifications') }}" aria-label="নোটিফিকেশন">{{ icon('bell') }}{% if notif_count %}<span class="dot-badge">{{ (notif_count|bn) if notif_count<100 else '৯৯+' }}</span>{% endif %}</a>
+        <a class="btn btn-primary btn-sm hide-sm" href="{{ url_for('add_book') }}">{{ icon('plus') }}বই যুক্ত করুন</a>
+        <details class="menu">
+          <summary aria-label="আমার মেনু">{{ avatar(current_user, 'sm') }}<span class="menu-name hide-sm">{{ current_user.full_name.split()[0] }}</span><span class="hide-sm">{% if current_user.role=='super_admin' %}<span class="badge badge-amber">{{ icon('shield') }}সুপার অ্যাডমিন</span>{% elif managed_communities %}<span class="badge badge-blue">{{ icon('shield') }}কমিউনিটি অ্যাডমিন</span>{% else %}<span class="badge badge-gray">সদস্য</span>{% endif %}</span>{% if pending_incoming %}<span class="dot-badge">{{ pending_incoming|bn }}</span>{% endif %}<svg class="ic" style="width:14px;height:14px;color:var(--muted)" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></summary>
+          <div class="menu-pop">
+            <div class="menu-head"><b>{{ current_user.full_name }}</b>{{ current_user.email }}<div style="margin-top:6px">{% if current_user.role=='super_admin' %}<span class="badge badge-amber">{{ icon('shield') }}সুপার অ্যাডমিন</span>{% elif managed_communities %}<span class="badge badge-blue">{{ icon('shield') }}কমিউনিটি অ্যাডমিন</span>{% else %}<span class="badge badge-gray">সদস্য</span>{% endif %}</div></div>
+            <hr>
+            <a href="{{ url_for('dashboard') }}">{{ icon('grid') }}ড্যাশবোর্ড{% if pending_incoming %}<span class="dot-badge" style="margin-left:auto">{{ pending_incoming|bn }}</span>{% endif %}</a>
+            <a href="{{ url_for('member_profile', user_id=current_user.id) }}">{{ icon('user') }}আমার পাবলিক প্রোফাইল</a>
+            <a href="{{ url_for('profile_edit') }}">{{ icon('edit') }}প্রোফাইল সম্পাদনা</a>
+            <a href="{{ url_for('messages') }}">{{ icon('mail') }}বার্তা{% if unread_count %}<span class="dot-badge" style="margin-left:auto">{{ unread_count|bn }}</span>{% endif %}</a>
+            <a href="{{ url_for('notifications') }}">{{ icon('bell') }}নোটিফিকেশন{% if notif_count %}<span class="dot-badge" style="margin-left:auto">{{ notif_count|bn }}</span>{% endif %}</a>
+            <a href="{{ url_for('favorites') }}">{{ icon('heart') }}প্রিয় তালিকা</a>
+            <a href="{{ url_for('bulk_book_upload') }}">{{ icon('file') }}Excel দিয়ে বই যুক্ত</a>
+            {% if managed_communities or current_user.role=='super_admin' %}<hr>{% endif %}
+            {% for c in managed_communities %}<a href="{{ url_for('community_manage', slug=c.slug) }}">{{ icon('shield') }}{{ c.name }} পরিচালনা</a>{% endfor %}
+            {% if current_user.role=='super_admin' %}<a href="{{ url_for('admin') }}">{{ icon('shield') }}কেন্দ্রীয় অ্যাডমিন</a>{% endif %}
+            <hr>
+            <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">{{ icon('logout') }}লগআউট</button></form>
+          </div>
+        </details>
+        <form class="hide-sm" method="post" action="{{ url_for('logout') }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-ghost btn-sm" type="submit" title="লগআউট">{{ icon('logout') }}লগআউট</button></form>
+      {% else %}
+        <a class="btn btn-outline btn-sm" href="{{ url_for('login') }}">লগইন</a>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('register') }}">নিবন্ধন</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% if current_user and not email_verified %}
+<div class="verify-bar" role="status"><div class="wrap">{{ icon('mail') }}<span>আপনার ইমেইল এখনো যাচাই হয়নি।</span><a href="{{ url_for('verify_notice') }}">ইমেইল যাচাই করুন</a></div></div>
+{% endif %}
+{% with msgs=get_flashed_messages(with_categories=true) %}{% if msgs %}
+<div class="toasts" role="status" aria-live="polite">
+  {% for cat,msg in msgs %}<div class="toast {{ cat }}">{{ icon({'success':'check-circle','danger':'alert','warning':'alert','info':'info'}.get(cat,'info')) }}<div>{{ msg }}</div><button type="button" data-close aria-label="বন্ধ করুন">{{ icon('x') }}</button></div>{% endfor %}
+</div>
+{% endif %}{% endwith %}
+
+<main id="main"><div class="wrap">{% block content %}{% endblock %}</div></main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="{{ url_for('index') }}">বইবন্ধু</a>
+        <p style="max-width:36ch">বইয়ের বন্ধনে, জ্ঞানের বন্ধুত্বে। পাড়া-মহল্লা, ক্যাম্পাস ও অফিসের বই এক জায়গায়।</p>
+      </div>
+      <div><h4>অন্বেষণ</h4><a href="{{ url_for('books') }}">বই খুঁজুন</a><a href="{{ url_for('communities') }}">কমিউনিটি</a><a href="{{ url_for('wishlist') }}">যে বই খুঁজছেন সদস্যরা</a></div>
+      <div><h4>আপনার জন্য</h4><button type="button" class="linklike" data-install hidden>{{ icon('download') }}অ্যাপ হিসেবে ইনস্টল করুন</button>{% if current_user %}<a href="{{ url_for('add_book') }}">বই যুক্ত করুন</a><a href="{{ url_for('dashboard') }}">ড্যাশবোর্ড</a><a href="{{ url_for('messages') }}">বার্তা</a>{% else %}<a href="{{ url_for('register') }}">বিনামূল্যে নিবন্ধন</a><a href="{{ url_for('login') }}">লগইন</a>{% endif %}</div>
+    </div>
+    <div class="footer-note"><span>ওয়েবসাইট কোনো অনলাইন পেমেন্ট নেয় না — অর্থ লেনদেন সদস্যরা নিজেদের মধ্যে সরাসরি করবেন।</span><span>© {{ today[:4]|bn }} বইবন্ধু</span></div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="দ্রুত নেভিগেশন">
+  <a href="{{ url_for('index') }}" {% if ep=='index' %}aria-current="page"{% endif %}>{{ icon('home') }}হোম</a>
+  <a href="{{ url_for('books') }}" {% if ep=='books' %}aria-current="page"{% endif %}>{{ icon('search') }}খুঁজুন</a>
+  <a class="tab-add" href="{{ url_for('add_book') if current_user else url_for('register') }}" aria-label="বই যুক্ত করুন"><span class="fab">{{ icon('plus') }}</span></a>
+  {% if current_user %}
+  <a href="{{ url_for('messages') }}" {% if ep.startswith('message') %}aria-current="page"{% endif %}>{{ icon('mail') }}বার্তা{% if unread_count %}<span class="dot-badge">{{ unread_count|bn }}</span>{% endif %}</a>
+  <a href="{{ url_for('dashboard') }}" {% if ep=='dashboard' %}aria-current="page"{% endif %}>{{ icon('grid') }}আমার{% if pending_incoming %}<span class="dot-badge">{{ pending_incoming|bn }}</span>{% endif %}</a>
+  {% else %}
+  <a href="{{ url_for('wishlist') }}" {% if ep.startswith('wishlist') %}aria-current="page"{% endif %}>{{ icon('bookmark') }}খুঁজছি</a>
+  <a href="{{ url_for('login') }}" {% if ep=='login' %}aria-current="page"{% endif %}>{{ icon('user') }}লগইন</a>
+  {% endif %}
+</nav>
+<script src="{{ url_for('static', filename='app.js') }}?v=2.1" defer></script>
+</body></html>

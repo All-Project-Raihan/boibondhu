@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, mini_cover, track, stars, empty, post_btn with context %}
+{% block title %}ড্যাশবোর্ড{% endblock %}
+
+{% macro request_card(r, incoming) %}
+{% set b = r.book %}
+{% set other = r.requester if incoming else b.owner %}
+<div class="item">
+  {{ mini_cover(b) }}
+  <div class="grow">
+    <div class="row between wrap-row top gap-2">
+      <h3><a href="{{ url_for('book_detail', book_id=b.id) }}">{{ b.title }}</a></h3>
+      <span class="badge badge-{{ REQUEST_TONE[r.status] }}">{{ REQUEST_STATUS[r.status] }}</span>
+    </div>
+    <div class="meta">
+      <span>{{ icon('user') }}{{ 'অনুরোধকারী:' if incoming else 'মালিক:' }} <a href="{{ url_for('member_profile', user_id=other.id) }}">{{ other.full_name }}</a></span>
+      <span>{{ icon('tag') }}{{ {'borrow':'ধার','swap':'বিনিময়','buy':'কেনা','claim':'উপহার'}[r.request_type] }}{% if r.request_type=='buy' %} · {{ b.price|money }}{% endif %}</span>
+      <span>{{ icon('clock') }}{{ r.created_at|timeago }}</span>
+      {% if r.due_date %}<span class="{{ 'overdue' if r.status=='borrowed' and r.due_date < today_date }}">{{ icon('repeat') }}ফেরত: {{ r.due_date|datefmt }}{% if r.status=='borrowed' and r.due_date < today_date %} — মেয়াদ পেরিয়েছে{% endif %}</span>{% endif %}
+    </div>
+    {% if r.note %}<div class="note">“{{ r.note }}”</div>{% endif %}
+    {{ track(r) }}
+    <div class="acts">
+      {% if incoming %}
+        {% if r.status=='pending' %}
+          {{ post_btn(url_for('respond', req_id=r.id), 'গ্রহণ করুন', 'btn btn-primary btn-sm', {'action':'accept'}) }}
+          {{ post_btn(url_for('respond', req_id=r.id), 'প্রত্যাখ্যান', 'btn btn-danger btn-sm', {'action':'decline'}) }}
+        {% elif r.status=='accepted' %}
+          {% if not r.owner_handover %}{{ post_btn(url_for('handover', req_id=r.id), 'আমি বই হস্তান্তর করেছি', 'btn btn-primary btn-sm') }}{% else %}<span class="small muted">{{ icon('check') }} আপনি হস্তান্তর নিশ্চিত করেছেন; অন্য পক্ষের অপেক্ষা</span>{% endif %}
+          {% if not r.owner_handover and not r.requester_handover %}{{ post_btn(url_for('respond', req_id=r.id), 'বাতিল', 'btn btn-ghost btn-sm', {'action':'cancel'}, 'অনুরোধটি বাতিল করবেন? বইটি আবার সবার জন্য উপলভ্য হবে।') }}{% endif %}
+        {% elif r.status=='borrowed' %}
+          {% if not r.owner_return %}{{ post_btn(url_for('return_book', req_id=r.id), 'আমি বই ফেরত পেয়েছি', 'btn btn-primary btn-sm') }}{% else %}<span class="small muted">{{ icon('check') }} ফেরত নিশ্চিত করেছেন; অন্য পক্ষের অপেক্ষা</span>{% endif %}
+        {% endif %}
+      {% else %}
+        {% if r.status=='pending' %}
+          {{ post_btn(url_for('cancel_request', req_id=r.id), 'অনুরোধ বাতিল', 'btn btn-danger btn-sm', {}, 'অনুরোধটি বাতিল করতে চান?') }}
+        {% elif r.status=='accepted' %}
+          {% if not r.requester_handover %}{{ post_btn(url_for('handover', req_id=r.id), 'আমি বই পেয়েছি', 'btn btn-primary btn-sm') }}{% else %}<span class="small muted">{{ icon('check') }} আপনি নিশ্চিত করেছেন; অন্য পক্ষের অপেক্ষা</span>{% endif %}
+          {% if not r.owner_handover and not r.requester_handover %}{{ post_btn(url_for('cancel_request', req_id=r.id), 'বাতিল', 'btn btn-ghost btn-sm', {}, 'অনুরোধটি বাতিল করতে চান?') }}{% endif %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('message_thread', other_id=other.id, book=b.id) }}">{{ icon('mail') }}মালিককে বার্তা</a>
+        {% elif r.status=='borrowed' %}
+          {% if not r.requester_return %}{{ post_btn(url_for('return_book', req_id=r.id), 'আমি বই ফেরত দিয়েছি', 'btn btn-primary btn-sm') }}{% else %}<span class="small muted">{{ icon('check') }} ফেরত নিশ্চিত করেছেন; অন্য পক্ষের অপেক্ষা</span>{% endif %}
+        {% endif %}
+      {% endif %}
+      {% if r.status=='completed' %}
+        {% if r.id in reviewed %}<span class="badge badge-green">{{ icon('star') }}মতামত দেওয়া হয়েছে</span>{% else %}<a class="btn btn-accent btn-sm" href="{{ url_for('transaction_review', req_id=r.id) }}">{{ icon('star') }}মতামত দিন</a>{% endif %}
+      {% endif %}
+      {% if incoming and r.status in ('pending','accepted','borrowed') %}<a class="btn btn-ghost btn-sm" href="{{ url_for('message_thread', other_id=other.id, book=b.id) }}">{{ icon('mail') }}বার্তা</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set in_open = incoming|selectattr('status','in',['pending','accepted','borrowed'])|list %}
+{% set in_closed = incoming|rejectattr('status','in',['pending','accepted','borrowed'])|list %}
+{% set out_open = outgoing|selectattr('status','in',['pending','accepted','borrowed'])|list %}
+{% set out_closed = outgoing|rejectattr('status','in',['pending','accepted','borrowed'])|list %}
+
+<div class="dash-head">
+  <div class="who">{{ avatar(current_user,'md') }}<div><h1 class="mb-0" style="font-size:1.7rem">স্বাগতম, {{ current_user.full_name.split()[0] }}</h1><div class="muted small">{% if current_user.role=='super_admin' %}<span class="badge badge-amber">{{ icon('shield') }}সুপার অ্যাডমিন</span> <a href="{{ url_for('admin') }}">অ্যাডমিন প্যানেলে যান</a>{% elif managed_communities %}<span class="badge badge-blue">{{ icon('shield') }}কমিউনিটি অ্যাডমিন</span>{% for c in managed_communities %} <a href="{{ url_for('community_manage', slug=c.slug) }}">{{ c.name }} পরিচালনা</a>{% endfor %}{% else %}<span class="badge badge-gray">সদস্য</span> আপনার বই ও লেনদেন এক নজরে{% endif %}</div></div></div>
+  <a class="btn btn-outline" href="{{ url_for('profile_edit') }}">{{ icon('edit') }}প্রোফাইল সম্পাদনা</a>
+</div>
+
+<div class="stat-tiles">
+  <div class="stat-tile"><span class="si">{{ icon('book') }}</span><div><b>{{ stats.books|bn }}</b><span>আমার বই</span></div></div>
+  <a class="stat-tile t-amber" href="#t-incoming"><span class="si">{{ icon('mail') }}</span><div><b>{{ stats.pending|bn }}</b><span>উত্তরের অপেক্ষায়</span></div></a>
+  <div class="stat-tile t-blue"><span class="si">{{ icon('repeat') }}</span><div><b>{{ stats.active|bn }}</b><span>চলমান লেনদেন</span></div></div>
+  <div class="stat-tile t-purple"><span class="si">{{ icon('star') }}</span><div><b>{% if stats.rating is not none %}{{ stats.rating|bn }}{% else %}—{% endif %}</b><span>{{ stats.rating_count|bn }}টি রেটিং · {{ stats.done|bn }}টি সম্পন্ন</span></div></div>
+</div>
+
+<div>
+  <div class="tabs" role="tablist" data-tabs>
+    <button class="tab" role="tab" data-target="t-incoming" aria-selected="true">{{ icon('mail') }}আসা অনুরোধ{% if stats.pending %} <span class="dot-badge">{{ stats.pending|bn }}</span>{% endif %}</button>
+    <button class="tab" role="tab" data-target="t-outgoing" aria-selected="false">{{ icon('send') }}পাঠানো অনুরোধ</button>
+    <button class="tab" role="tab" data-target="t-books" aria-selected="false">{{ icon('book') }}আমার বই <span class="badge">{{ stats.books|bn }}</span></button>
+    <button class="tab" role="tab" data-target="t-comms" aria-selected="false">{{ icon('users') }}কমিউনিটি</button>
+  </div>
+
+  <section class="tab-panel active" id="t-incoming">
+    <h2 class="no-js-title">আমার বইয়ে আসা অনুরোধ</h2>
+    {% if in_open %}<div class="list">{% for r in in_open %}{{ request_card(r, true) }}{% endfor %}</div>
+    {% else %}{% call empty('📬','এখন কোনো চলমান অনুরোধ নেই','কেউ আপনার বইয়ের জন্য অনুরোধ পাঠালে এখানে দেখা যাবে।') %}{% endcall %}{% endif %}
+    {% if in_closed %}<details class="fold mt-3"><summary>আগের অনুরোধ ({{ in_closed|length|bn }})</summary><div class="list">{% for r in in_closed %}{{ request_card(r, true) }}{% endfor %}</div></details>{% endif %}
+  </section>
+
+  <section class="tab-panel" id="t-outgoing">
+    <h2 class="no-js-title">আমার পাঠানো অনুরোধ</h2>
+    {% if out_open %}<div class="list">{% for r in out_open %}{{ request_card(r, false) }}{% endfor %}</div>
+    {% else %}{% call empty('🔎','কোনো চলমান অনুরোধ নেই','পছন্দের বই খুঁজে অনুরোধ পাঠান।') %}<a class="btn btn-primary" href="{{ url_for('books') }}">বই খুঁজুন</a>{% endcall %}{% endif %}
+    {% if out_closed %}<details class="fold mt-3"><summary>আগের অনুরোধ ({{ out_closed|length|bn }})</summary><div class="list">{% for r in out_closed %}{{ request_card(r, false) }}{% endfor %}</div></details>{% endif %}
+  </section>
+
+  <section class="tab-panel" id="t-books">
+    <h2 class="no-js-title">আমার বই</h2>
+    {% if my_books %}
+    <div class="list">{% for b in my_books %}
+      <div class="item">
+        {{ mini_cover(b) }}
+        <div class="grow">
+          <div class="row between wrap-row top gap-2"><h3><a href="{{ url_for('book_detail', book_id=b.id) }}">{{ b.title }}</a></h3><span class="badge badge-{{ BOOK_TONE.get(b.status,'gray') }}">{{ BOOK_STATUS[b.status] }}</span></div>
+          <div class="meta"><span>{{ b.author }}</span><span>{{ icon('pin') }}{{ b.community.name }}</span><span>{{ icon('tag') }}{{ KINDS[b.listing_type] }}{% if b.listing_type=='sell' %} · {{ b.price|money }}{% endif %}</span></div>
+          <div class="acts"><a class="btn btn-outline btn-sm" href="{{ url_for('edit_book', book_id=b.id) }}">{{ icon('edit') }}সম্পাদনা</a><a class="btn btn-ghost btn-sm" href="{{ url_for('book_detail', book_id=b.id) }}">দেখুন</a></div>
+        </div>
+      </div>{% endfor %}
+    </div>
+    {% else %}{% call empty('📖','এখনো কোনো বই যুক্ত করেননি','আপনার তাকের একটি বই দিয়েই শুরু করুন।') %}<div class="row gap-2" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('add_book') }}">{{ icon('plus') }}বই যুক্ত করুন</a><a class="btn btn-outline" href="{{ url_for('bulk_book_upload') }}">{{ icon('file') }}Excel দিয়ে অনেক বই</a></div>{% endcall %}{% endif %}
+  </section>
+
+  <section class="tab-panel" id="t-comms">
+    <h2 class="no-js-title">আমার কমিউনিটি</h2>
+    {% if memberships %}<div class="chips">{% for m in memberships %}<a class="chip" href="{{ url_for('community_detail', slug=m.community.slug) }}">{{ icon('book-open') }}{{ m.community.name }}{% if m.role=='community_admin' %} <span class="badge badge-amber">অ্যাডমিন</span>{% endif %}</a>{% endfor %}</div>
+    {% else %}{% call empty('🏘️','কোনো কমিউনিটিতে যোগ দেননি','বই যুক্ত করতে অন্তত একটি কমিউনিটির সদস্য হতে হবে।') %}<a class="btn btn-primary" href="{{ url_for('communities') }}">কমিউনিটি দেখুন</a>{% endcall %}{% endif %}
+  </section>
+</div>
+{% endblock %}

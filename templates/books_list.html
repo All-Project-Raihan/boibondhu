@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, empty with context %}
+{% block title %}সকল বইয়ের তালিকা{% endblock %}
+{% set base = dict(q=q or None, category=category or None, community_id=selected, sort=(sort if sort != 'title' else None)) %}
+{% block content %}
+<div class="page-head row between wrap-row top">
+  <div><h1>সকল বইয়ের তালিকা</h1><p>সব কমিউনিটির যুক্ত করা সব বই — নামের উপর ক্লিক করলে বিস্তারিত দেখতে পাবেন।</p></div>
+  <a class="btn btn-outline" href="{{ url_for('books') }}">{{ icon('grid') }}কার্ড আকারে দেখুন</a>
+</div>
+
+<form class="filters" method="get" action="{{ url_for('books_list') }}" role="search">
+  <div class="top-row">
+    <div class="input-icon">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="বইয়ের নাম বা লেখক" aria-label="বইয়ের নাম বা লেখক"></div>
+    <button class="btn btn-primary" type="submit">খুঁজুন</button>
+  </div>
+  <div class="filter-grid" style="grid-template-columns:repeat(3,1fr)">
+    <div><label for="l-comm">কমিউনিটি</label><select id="l-comm" name="community_id"><option value="">সব কমিউনিটি</option>{% for c in communities %}<option value="{{ c.id }}" {{ 'selected' if selected==c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label for="l-cat">ক্যাটাগরি</label><select id="l-cat" name="category"><option value="">সব ক্যাটাগরি</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if category==c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label for="l-sort">সাজান</label><select id="l-sort" name="sort"><option value="title" {{ 'selected' if sort=='title' }}>বইয়ের নাম অনুযায়ী</option><option value="author" {{ 'selected' if sort=='author' }}>লেখক অনুযায়ী</option><option value="newest" {{ 'selected' if sort=='newest' }}>নতুন আগে</option></select></div>
+  </div>
+  <div class="row gap-2 mt-2" style="justify-content:flex-end"><a class="btn btn-ghost btn-sm" href="{{ url_for('books_list') }}">ফিল্টার মুছুন</a><button class="btn btn-outline btn-sm" type="submit">প্রয়োগ করুন</button></div>
+</form>
+
+<div class="result-bar"><span>মোট <b>{{ pagination.total|bn }}</b>টি বই</span>{% if pagination.pages > 1 %}<span>পৃষ্ঠা {{ pagination.page|bn }} / {{ pagination.pages|bn }}</span>{% endif %}</div>
+
+{% if books %}
+<div class="table-wrap"><table class="t">
+  <thead><tr><th style="width:56px">নং</th><th>বইয়ের নাম</th><th>লেখক</th><th>ক্যাটাগরি</th><th>কমিউনিটি</th><th>মালিক</th></tr></thead>
+  <tbody>
+  {% for b in books %}<tr>
+    <td class="muted">{{ ((pagination.page - 1) * pagination.per_page + loop.index)|bn }}</td>
+    <td><a href="{{ url_for('book_detail', book_id=b.id) }}"><b>{{ b.title }}</b></a>{% if b.status != 'available' %} <span class="badge badge-{{ BOOK_TONE.get(b.status,'gray') }}">{{ BOOK_STATUS[b.status] }}</span>{% endif %}</td>
+    <td>{{ b.author }}</td>
+    <td>{{ b.category }}</td>
+    <td><a href="{{ url_for('community_detail', slug=b.community.slug) }}">{{ b.community.name }}</a></td>
+    <td><a href="{{ url_for('member_books', user_id=b.owner_id) }}">{{ b.owner.full_name }}</a></td>
+  </tr>{% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+{% call empty('🔎','কোনো বই পাওয়া যায়নি','ফিল্টার বদলে আবার চেষ্টা করুন।') %}<a class="btn btn-outline" href="{{ url_for('books_list') }}">সব বই দেখুন</a>{% endcall %}
+{% endif %}
+
+{% if pagination.pages > 1 %}
+<nav class="pager" aria-label="পৃষ্ঠা">
+  {% if pagination.has_prev %}<a class="btn btn-outline btn-sm" href="{{ url_for('books_list', page=pagination.prev_num, **base) }}">{{ icon('arrow-left') }}আগের</a>{% endif %}
+  {% for p in pagination.iter_pages(left_edge=1, left_current=1, right_current=2, right_edge=1) %}
+    {% if p %}<a class="btn btn-sm {{ 'btn-primary' if p==pagination.page else 'btn-ghost' }}" href="{{ url_for('books_list', page=p, **base) }}">{{ p|bn }}</a>{% else %}<span class="muted">…</span>{% endif %}
+  {% endfor %}
+  {% if pagination.has_next %}<a class="btn btn-outline btn-sm" href="{{ url_for('books_list', page=pagination.next_num, **base) }}">পরের{{ icon('arrow-right') }}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

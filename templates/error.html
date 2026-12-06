@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="error-page"><div class="code">{{ code|bn }}</div><h1>{{ title }}</h1><p class="muted">{{ message }}</p>
+<div class="row gap-2" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('index') }}">হোমে ফিরুন</a><a class="btn btn-outline" href="{{ url_for('books') }}">বই খুঁজুন</a></div></div>
+{% endblock %}

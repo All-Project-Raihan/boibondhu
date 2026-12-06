@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, stars, book_card with context %}
+{% block title %}{{ user.full_name }}{% endblock %}
+{% block content %}
+<div class="profile-hero">
+  <div class="profile-cover"></div>
+  <div class="profile-body">
+    <div class="row gap-3 wrap-row" style="align-items:flex-end">
+      {{ avatar(user,'lg') }}
+      <div class="grow" style="padding-bottom:6px"><h1 class="mb-0" style="font-size:1.8rem">{{ user.full_name }}</h1><div class="muted small">বইবন্ধুর সদস্য · {{ user.created_at|datefmt }} থেকে</div></div>
+      {% if current_user and current_user.id==user.id %}<a class="btn btn-outline btn-sm" href="{{ url_for('profile_edit') }}">{{ icon('edit') }}প্রোফাইল সম্পাদনা</a>
+      {% elif current_user %}<a class="btn btn-primary btn-sm" href="{{ url_for('message_thread', other_id=user.id) }}">{{ icon('mail') }}বার্তা পাঠান</a>{% endif %}
+    </div>
+    <div class="mini-stats">
+      <div><b>{{ book_count|bn }}</b><span>বই যুক্ত করেছেন</span></div>
+      <div><b>{{ completed_count|bn }}</b><span>সম্পন্ন লেনদেন</span></div>
+      <div><b>{{ memberships|length|bn }}</b><span>কমিউনিটির সদস্য</span></div>
+      <div><b>{% if average_rating is not none %}{{ average_rating|bn }} ★{% else %}—{% endif %}</b><span>{{ rating_count|bn }}টি মতামত</span></div>
+    </div>
+    {% if badges %}<h2 class="h3" style="font-size:1.2rem">ব্যাজ</h2><div class="badges mb-3">{% for b in badges %}<span class="mbadge" title="{{ b.desc }}"><i>{{ b.icon }}</i>{{ b.name }}</span>{% endfor %}</div>{% endif %}
+    <h2 class="h3" style="font-size:1.2rem">কমিউনিটি</h2>
+    {% if memberships %}<div class="chips">{% for m in memberships %}<a class="chip" href="{{ url_for('community_detail', slug=m.community.slug) }}">{{ icon('book-open') }}{{ m.community.name }}</a>{% endfor %}</div>{% else %}<p class="muted">এখনো কোনো কমিউনিটিতে যোগ দেননি।</p>{% endif %}
+  </div>
+</div>
+{% if member_books %}<div class="section-head"><div><h2>{{ user.full_name.split()[0] }}-এর বই</h2></div><a class="btn btn-outline btn-sm" href="{{ url_for('member_books', user_id=user.id) }}">সব বই দেখুন {{ icon('arrow-right') }}</a></div><div class="grid books-grid">{% for b in member_books %}{{ book_card(b) }}{% endfor %}</div>{% endif %}
+<div class="section-head"><div><h2>লেনদেনের অভিজ্ঞতা</h2><p>শুধু সম্পন্ন লেনদেনের অংশগ্রহণকারীদের রেটিং</p></div></div>
+<div class="card">{% for review in reviews %}
+  <div class="review"><div class="row between"><b>{{ review.reviewer.full_name }}</b>{{ stars(review.rating) }}</div><div class="small muted">{{ review.transaction.book.title }} · {{ review.created_at|datefmt }}</div>{% if review.comment %}<p class="mb-0 mt-1">{{ review.comment }}</p>{% endif %}</div>
+{% else %}<p class="muted mb-0">এখনো কোনো রেটিং পাওয়া যায়নি।</p>{% endfor %}</div>
+<p class="small muted mt-3">ব্যক্তিগত ইমেইল ও ফোন নম্বর প্রকাশ করা হয় না। রেটিং পরিচয় যাচাইয়ের বিকল্প নয়।</p>
+{% endblock %}

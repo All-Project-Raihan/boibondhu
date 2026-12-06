@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, post_btn, mini_cover with context %}
+{% block title %}কেন্দ্রীয় অ্যাডমিন{% endblock %}
+{% block content %}
+<div class="page-head"><h1>কেন্দ্রীয় অ্যাডমিন প্যানেল</h1><p>কমিউনিটি, ক্যাটাগরি, সদস্য ও বই ব্যবস্থাপনা।</p></div>
+<div class="stat-tiles">
+  <div class="stat-tile"><span class="si">{{ icon('users') }}</span><div><b>{{ communities|length|bn }}</b><span>কমিউনিটি</span></div></div>
+  <div class="stat-tile t-blue"><span class="si">{{ icon('user') }}</span><div><b>{{ user_count|bn }}</b><span>সদস্য</span></div></div>
+  <div class="stat-tile t-purple"><span class="si">{{ icon('book') }}</span><div><b>{{ books_count|bn }}</b><span>বই · {{ request_count|bn }}টি অনুরোধ</span></div></div>
+  <div class="stat-tile t-amber"><span class="si">{{ icon('flag') }}</span><div><b>{{ open_reports|bn }}</b><span>খোলা অভিযোগ</span></div></div>
+</div>
+<form class="card tight mb-3 row between wrap-row" method="post" action="{{ url_for('admin_backup') }}" style="align-items:center"><div><b>ব্যাকআপ</b><div class="small muted">ডাটাবেসের একটি কপি সার্ভারের backups ফোল্ডারে সংরক্ষণ হবে (প্রতিদিন স্বয়ংক্রিয়ভাবেও হয়)।</div></div><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline btn-sm" type="submit">{{ icon('download') }}এখনই ব্যাকআপ নিন</button></form>
+<div>
+<div class="tabs" role="tablist" data-tabs>
+  <button class="tab" role="tab" data-target="t-communities" aria-selected="true">{{ icon('users') }}কমিউনিটি</button>
+  <button class="tab" role="tab" data-target="t-categories" aria-selected="false">{{ icon('tag') }}ক্যাটাগরি</button>
+  <button class="tab" role="tab" data-target="t-books" aria-selected="false">{{ icon('book') }}বই</button>
+  <button class="tab" role="tab" data-target="t-users" aria-selected="false">{{ icon('user') }}সদস্য</button>
+</div>
+
+<section class="tab-panel active" id="t-communities">
+  <form class="card mb-3" method="post" action="{{ url_for('create_community') }}">
+    <div class="card-title">{{ icon('plus') }}নতুন কমিউনিটি তৈরি</div>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid"><div class="field"><label for="cn">নাম</label><input id="cn" name="name" maxlength="150" required></div><div class="field"><label for="ca">এলাকা</label><input id="ca" name="area" maxlength="150" required></div><div class="field full"><label for="cd">বিবরণ</label><input id="cd" name="description" maxlength="1000"></div></div>
+    <button class="btn btn-primary" type="submit">কমিউনিটি তৈরি করুন</button>
+  </form>
+  <div class="table-wrap"><table class="t"><thead><tr><th>নাম</th><th>এলাকা</th><th>সদস্য</th><th>বই</th><th>অবস্থা</th><th></th></tr></thead><tbody>
+  {% for c in communities %}<tr><td><a href="{{ url_for('community_detail', slug=c.slug) if c.is_active else '#' }}"><b>{{ c.name }}</b></a></td><td>{{ c.area }}</td><td>{{ member_counts.get(c.id,0)|bn }}</td><td>{{ book_counts.get(c.id,0)|bn }}</td>
+    <td><span class="badge badge-{{ 'green' if c.is_active else 'gray' }}">{{ 'সক্রিয়' if c.is_active else 'নিষ্ক্রিয়' }}</span></td>
+    <td class="right">{% if c.is_active %}<a class="btn btn-ghost btn-sm" href="{{ url_for('community_manage', slug=c.slug) }}">{{ icon('shield') }}পরিচালনা</a>{% endif %}{{ post_btn(url_for('toggle_community', community_id=c.id), 'নিষ্ক্রিয় করুন' if c.is_active else 'সক্রিয় করুন', 'btn btn-outline btn-sm', {}, 'কমিউনিটির অবস্থা বদলাতে চান?') }}</td></tr>
+  {% else %}<tr><td colspan="6" class="center muted">এখনো কোনো কমিউনিটি নেই।</td></tr>{% endfor %}</tbody></table></div>
+</section>
+
+<section class="tab-panel" id="t-categories">
+  <form class="card mb-3 row gap-2 wrap-row" method="post" action="{{ url_for('create_category') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input class="grow" name="name" maxlength="80" placeholder="নতুন ক্যাটাগরির নাম" required aria-label="ক্যাটাগরির নাম"><button class="btn btn-primary" type="submit">{{ icon('plus') }}যোগ করুন</button></form>
+  <div class="chips">{% for cat in categories %}
+    <form method="post" action="{{ url_for('toggle_category', category_id=cat.id) }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="chip {{ 'active' if cat.is_active }}" type="submit" title="{{ 'বন্ধ করতে ক্লিক করুন' if cat.is_active else 'চালু করতে ক্লিক করুন' }}">{{ cat.name }} <small>{{ 'চালু' if cat.is_active else 'বন্ধ' }}</small></button></form>
+  {% endfor %}</div>
+</section>
+
+<section class="tab-panel" id="t-books">
+  <form class="row gap-2 mb-3" method="get" action="#t-books"><div class="input-icon grow">{{ icon('search') }}<input type="search" name="bq" value="{{ bq }}" placeholder="বই বা লেখক খুঁজুন" aria-label="বই খুঁজুন"></div><button class="btn btn-outline">খুঁজুন</button></form>
+  <div class="table-wrap"><table class="t"><thead><tr><th>বই</th><th>মালিক</th><th>কমিউনিটি</th><th>অবস্থা</th><th></th></tr></thead><tbody>
+  {% for b in admin_books %}<tr>
+    <td><div class="tcell">{{ mini_cover(b) }}<div><a href="{{ url_for('book_detail', book_id=b.id) }}"><b>{{ b.title }}</b></a><div class="tiny muted">{{ b.author }} · #{{ b.id|bn }}</div></div></div></td>
+    <td>{{ b.owner.full_name }}<div class="tiny muted">{{ b.owner.email }}</div></td><td>{{ b.community.name }}</td>
+    <td><span class="badge badge-{{ BOOK_TONE.get(b.status,'gray') }}">{{ BOOK_STATUS.get(b.status,b.status) }}</span></td>
+    <td class="right">{% if b.status=='blocked' %}{{ post_btn(url_for('moderate_book', book_id=b.id), 'আনব্লক', 'btn btn-primary btn-sm', {'action':'unblock','back':'/admin'}) }}{% else %}{{ post_btn(url_for('moderate_book', book_id=b.id), 'ব্লক', 'btn btn-outline btn-sm', {'action':'block','back':'/admin'}) }}{% endif %}
+      {{ post_btn(url_for('moderate_book', book_id=b.id), 'মুছুন', 'btn btn-danger btn-sm', {'action':'delete','back':'/admin'}, 'বইটি লাইব্রেরি থেকে সরাতে চান? পুরোনো লেনদেনের রেকর্ড থাকবে।') }}</td></tr>
+  {% else %}<tr><td colspan="5" class="center muted">কোনো বই পাওয়া যায়নি।</td></tr>{% endfor %}</tbody></table></div>
+  <p class="small muted mt-2">সর্বশেষ ১৫০টি দেখানো হচ্ছে; নির্দিষ্ট বই পেতে সার্চ ব্যবহার করুন।</p>
+</section>
+
+<section class="tab-panel" id="t-users">
+  <form class="row gap-2 mb-3" method="get" action="#t-users"><div class="input-icon grow">{{ icon('search') }}<input type="search" name="uq" value="{{ uq }}" placeholder="নাম বা ইমেইল" aria-label="সদস্য খুঁজুন"></div><button class="btn btn-outline">খুঁজুন</button></form>
+  <div class="table-wrap"><table class="t"><thead><tr><th>নাম</th><th>ইমেইল</th><th>ভূমিকা</th><th>যোগদান</th></tr></thead><tbody>
+  {% for u in users %}<tr><td><a href="{{ url_for('member_profile', user_id=u.id) }}">{{ u.full_name }}</a></td><td>{{ u.email }}</td><td>{{ 'সুপার অ্যাডমিন' if u.role=='super_admin' else 'সদস্য' }}</td><td>{{ u.created_at|datefmt }}</td></tr>{% endfor %}</tbody></table></div>
+</section>
+</div>
+{% endblock %}

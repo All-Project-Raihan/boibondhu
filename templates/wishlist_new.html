@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon with context %}
+{% block title %}বই খোঁজার পোস্ট{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('wishlist') }}">খুঁজছি</a> {{ icon('arrow-right') }} <span>নতুন পোস্ট</span></div>
+<form class="card narrow" style="margin:0;max-width:640px" method="post">
+  <h1>আপনি কোন বইটি খুঁজছেন?</h1><p class="muted">পোস্ট সবাই দেখতে পাবে; আপনার কাছে বইটি থাকলে সদস্যরা বার্তা পাঠাবেন।</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="title">বইয়ের নাম *</label><input id="title" name="title" maxlength="255" required value="{{ form.get('title','') }}"></div>
+  <div class="field"><label for="author">লেখক <span class="muted">(ঐচ্ছিক)</span></label><input id="author" name="author" maxlength="200" value="{{ form.get('author','') }}"></div>
+  <div class="field"><label for="community_id">কোন কমিউনিটির জন্য <span class="muted">(ঐচ্ছিক)</span></label><select id="community_id" name="community_id"><option value="">সব কমিউনিটির জন্য</option>{% for m in memberships %}<option value="{{ m.community_id }}">{{ m.community.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="note">অতিরিক্ত তথ্য</label><textarea id="note" name="note" maxlength="1200" placeholder="সংস্করণ, প্রকাশক বা অন্য তথ্য">{{ form.get('note','') }}</textarea></div>
+  <button class="btn btn-primary" type="submit">{{ icon('check') }}প্রকাশ করুন</button> <a class="btn btn-ghost" href="{{ url_for('wishlist') }}">বাতিল</a>
+</form>
+{% endblock %}

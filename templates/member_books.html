@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, avatar, book_card, empty with context %}
+{% block title %}{{ owner.full_name }}-এর বইয়ের তালিকা{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('member_profile', user_id=owner.id) }}">{{ owner.full_name }}</a> {{ icon('arrow-right') }} <span>সব বই</span></div>
+<div class="page-head row between wrap-row top"><div class="row gap-3">{{ avatar(owner,'lg') }}<div><h1 class="mb-0">{{ owner.full_name }}-এর সংগ্রহ</h1><p>{{ books|length|bn }}টি বই{% if books|length >= 300 %} (সর্বশেষ ৩০০টি){% endif %}</p></div></div>
+  <div class="row gap-2">{% if current_user and current_user.id != owner.id %}<a class="btn btn-primary btn-sm" href="{{ url_for('message_thread', other_id=owner.id) }}">{{ icon('mail') }}বার্তা পাঠান</a>{% endif %}<a class="btn btn-outline btn-sm" href="{{ url_for('member_profile', user_id=owner.id) }}">প্রোফাইল</a></div></div>
+<form class="inline-filter mb-3" method="get" role="search">
+  <div class="input-icon grow" style="min-width:220px">{{ icon('search') }}<input type="search" name="q" value="{{ q }}" placeholder="বইয়ের নাম বা লেখক"></div>
+  <select name="kind" aria-label="ধরন"><option value="">সব ধরন</option>{% for k,v in KINDS.items() %}<option value="{{ k }}" {{ 'selected' if kind==k }}>{{ v }}</option>{% endfor %}</select>
+  <button class="btn btn-primary btn-sm" type="submit">খুঁজুন</button>
+</form>
+{% if books %}<div class="grid books-grid">{% for b in books %}{{ book_card(b) }}{% endfor %}</div>
+{% else %}{{ empty('📚','কোনো বই পাওয়া যায়নি','ফিল্টার বদলে আবার চেষ্টা করুন।') }}{% endif %}
+{% endblock %}
